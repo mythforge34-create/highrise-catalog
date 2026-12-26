@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Добавить предмет — HIGHRISE CATALOG</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root { --accent-color: {{ user_theme_color }}; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #0f0f0f; color: #e0e0e0; min-height: 100vh; }
+        .nav-bar { background-color: #1a1a1a; padding: 12px 24px; border-bottom: 1px solid #2a2a2a; margin-bottom: 24px; }
+        .nav-content { max-width: 600px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+        .nav-logo { color: var(--accent-color); font-weight: 700; font-size: 18px; text-decoration: none; }
+        .btn { padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; font-weight: 500; text-decoration: none; display: inline-block; }
+        .btn-secondary { background-color: #2a2a2a; color: #e0e0e0; }
+        .btn-secondary:hover { background-color: #3a3a3a; }
+        .btn-primary { background-color: var(--accent-color); color: white; }
+        .btn-primary:hover { opacity: 0.9; }
+        .form-container { max-width: 600px; margin: 0 auto; padding: 0 24px 40px; }
+        h1 { color: #fff; font-size: 28px; margin-bottom: 24px; }
+        .form-card { background-color: #1a1a1a; padding: 24px; border-radius: 12px; }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; font-size: 13px; color: #888; margin-bottom: 6px; }
+        .form-group input, .form-group textarea { width: 100%; padding: 10px 12px; background-color: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 8px; color: #e0e0e0; font-size: 14px; font-family: inherit; }
+        .form-group input:focus, .form-group textarea:focus { outline: none; border-color: var(--accent-color); }
+        .form-group textarea { min-height: 80px; resize: vertical; }
+        .photo-preview { width: 100%; aspect-ratio: 1; max-width: 300px; background-color: #2a2a2a; border-radius: 12px; background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; color: #555; font-size: 14px; margin-bottom: 8px; }
+        .flash { padding: 12px; border-radius: 8px; margin-bottom: 20px; }
+        .flash.success { background-color: #1e3a1e; color: #4ade80; }
+        .flash.error { background-color: #3a1e1e; color: #f87171; }
+        .submit-btn { width: 100%; padding: 14px; font-size: 16px; margin-top: 8px; }
+    </style>
+</head>
+<body>
+    <div class="nav-bar">
+        <div class="nav-content">
+            <a href="{{ url_for('home') }}" class="nav-logo">HIGHRISE CATALOG</a>
+            <a href="{{ url_for('home') }}" class="btn btn-secondary">Назад</a>
+        </div>
+    </div>
+
+    <div class="form-container">
+        <h1>Новый предмет</h1>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('add_item') }}" enctype="multipart/form-data" class="form-card">
+            <div class="form-group">
+                <label>Фотография предмета *</label>
+                <div class="photo-preview" id="photoPreview">Нажми "Выбрать файл" ниже</div>
+                <input type="file" name="image" id="imageInput" accept="image/*" required>
+            </div>
+
+            <div class="form-group">
+                <label>Название *</label>
+                <input type="text" name="title" required placeholder="Например: Фиолетовое платье">
+            </div>
+
+            <div class="form-group">
+                <label>Цена</label>
+                <input type="text" name="price" placeholder="Например: 500 робуксов / Торг / Бесплатно">
+            </div>
+
+            <div class="form-group">
+                <label>Описание</label>
+                <textarea name="description" placeholder="Расскажи о предмете..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Категория</label>
+                <input type="text" name="category" placeholder="Например: Одежда">
+            </div>
+
+            <div class="form-group">
+                <label>Цвет</label>
+                <input type="text" name="color" placeholder="Например: Фиолетовый">
+            </div>
+
+            <div class="form-group">
+                <label>Хештеги</label>
+                <input type="text" name="hashtags" placeholder="Например: #highrise, #одежда">
+            </div>
+
+            <button type="submit" class="btn btn-primary submit-btn">Опубликовать</button>
+        </form>
+    </div>
+
+    <script>
+        const imageInput = document.getElementById('imageInput');
+        const photoPreview = document.getElementById('photoPreview');
+        imageInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    photoPreview.style.backgroundImage = `url(${event.target.result})`;
+                    photoPreview.textContent = '';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        const savedColor = localStorage.getItem('siteColor');
+        if (savedColor) document.documentElement.style.setProperty('--accent-color', savedColor);
+    </script>
+</body>
+</html>

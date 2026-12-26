@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HIGHRISE CATALOG</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root { --accent-color: {{ user_theme_color }}; --accent-hover: #9333ea; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #0f0f0f; color: #e0e0e0; line-height: 1.6; }
+        header { background-color: #1a1a1a; padding: 16px 24px; position: sticky; top: 0; z-index: 100; border-bottom: 1px solid #2a2a2a; }
+        .header-content { max-width: 1400px; margin: 0 auto; display: flex; align-items: center; gap: 24px; position: relative; flex-wrap: wrap; }
+        .logo { font-size: 22px; font-weight: 700; color: var(--accent-color); text-decoration: none; white-space: nowrap; }
+        .search-bar { flex: 1; max-width: 500px; min-width: 200px; }
+        .search-bar input { width: 100%; padding: 10px 16px; background-color: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 8px; color: #e0e0e0; font-size: 14px; }
+        .search-bar input:focus { outline: none; border-color: var(--accent-color); }
+        .header-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .btn { padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s; text-decoration: none; display: inline-block; }
+        .btn-primary { background-color: var(--accent-color); color: white; }
+        .btn-primary:hover { background-color: var(--accent-hover); }
+        .btn-secondary { background-color: #2a2a2a; color: #e0e0e0; }
+        .btn-secondary:hover { background-color: #3a3a3a; }
+        .btn-icon { width: 40px; height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; background-color: #2a2a2a; color: #e0e0e0; border-radius: 8px; border: none; cursor: pointer; }
+        .btn-icon:hover { background-color: #3a3a3a; }
+        .customize-panel { display: none; position: absolute; top: 60px; right: 0; background-color: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 12px; padding: 20px; width: 280px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); z-index: 200; }
+        .customize-panel.open { display: block; }
+        .customize-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; color: #ffffff; }
+        .customize-row { margin-bottom: 16px; }
+        .customize-label { display: block; font-size: 13px; color: #888; margin-bottom: 6px; }
+        .color-inputs { display: flex; gap: 8px; align-items: center; }
+        .color-picker { width: 50px; height: 40px; border: none; border-radius: 8px; cursor: pointer; background: none; }
+        .color-text { flex: 1; padding: 10px 12px; background-color: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 8px; color: #e0e0e0; font-size: 14px; font-family: monospace; }
+        .color-text:focus { outline: none; border-color: var(--accent-color); }
+        .preset-colors { display: flex; gap: 8px; flex-wrap: wrap; }
+        .preset-dot { width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; }
+        .preset-dot:hover { transform: scale(1.1); }
+        .container { max-width: 1400px; margin: 24px auto; padding: 0 24px; display: flex; gap: 24px; }
+        .sidebar { width: 250px; flex-shrink: 0; }
+        .filter-section { background-color: #1a1a1a; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+        .filter-title { font-size: 16px; font-weight: 600; margin-bottom: 12px; color: #ffffff; }
+        .filter-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; cursor: pointer; font-size: 14px; }
+        .filter-item input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: var(--accent-color); }
+        .color-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+        .color-dot { width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; display: inline-block; }
+        .color-dot:hover { border-color: var(--accent-color); }
+        .color-dot.selected { border-color: #ffffff; }
+        select { width: 100%; padding: 8px 12px; background-color: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 8px; color: #e0e0e0; font-size: 14px; cursor: pointer; }
+        .main-content { flex: 1; }
+        .items-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+        .item-card { background-color: #1a1a1a; border-radius: 12px; overflow: hidden; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; text-decoration: none; display: block; position: relative; }
+        .item-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(168, 85, 247, 0.2); }
+        .item-image { width: 100%; aspect-ratio: 1; background-color: #2a2a2a; background-size: cover; background-position: center; }
+        .item-info { padding: 12px 16px; }
+        .item-title { font-size: 15px; font-weight: 600; color: #ffffff; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .item-price { font-size: 15px; font-weight: 700; color: var(--accent-color); margin-bottom: 6px; }
+        .item-meta { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #888; }
+        .item-author { display: flex; align-items: center; gap: 6px; }
+        .author-avatar { width: 20px; height: 20px; border-radius: 50%; background: linear-gradient(135deg, var(--accent-color), #ec4899); background-size: cover; background-position: center; }
+        .item-stats { display: flex; align-items: center; gap: 10px; }
+        .empty-state { grid-column: 1/-1; text-align: center; padding: 80px 20px; color: #888; }
+        .empty-state .icon { font-size: 64px; margin-bottom: 16px; }
+        .empty-state .title { font-size: 20px; color: #fff; margin-bottom: 8px; }
+        @media (max-width: 768px) {
+            .header-content { flex-wrap: wrap; }
+            .search-bar { order: 3; max-width: 100%; width: 100%; }
+            .container { flex-direction: column; }
+            .sidebar { width: 100%; }
+            .items-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+            .customize-panel { right: 12px; width: calc(100% - 24px); }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <a href="{{ url_for('home') }}" class="logo">HIGHRISE CATALOG</a>
+            <form method="GET" action="{{ url_for('home') }}" class="search-bar">
+                <input type="text" name="search" value="{{ search_query }}" placeholder="Поиск предметов...">
+            </form>
+            <div class="header-actions">
+                {% if user %}
+                    <a href="{{ url_for('add_item') }}" class="btn btn-primary">+ Добавить</a>
+                    {% if admin_mode %}
+                    <a href="{{ url_for('admin') }}" class="btn btn-secondary">🛡️ Админ</a>
+                    {% endif %}
+                    <a href="{{ url_for('profile') }}" class="btn btn-secondary">👤 Профиль</a>
+                    <a href="{{ url_for('logout') }}" class="btn btn-secondary">Выйти</a>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn btn-secondary">Войти</a>
+                    <a href="{{ url_for('register') }}" class="btn btn-primary">Регистрация</a>
+                {% endif %}
+                <button class="btn-icon" id="customizeBtn" title="Настроить цвет">🎨</button>
+            </div>
+
+            <div class="customize-panel" id="customizePanel">
+                <div class="customize-title">Цвет сайта</div>
+                <div class="customize-row">
+                    <label class="customize-label">Выбери цвет или введи код (HEX или RGB):</label>
+                    <div class="color-inputs">
+                        <input type="color" class="color-picker" id="colorPicker" value="{{ user_theme_color }}">
+                        <input type="text" class="color-text" id="colorText" placeholder="#a855f7" value="{{ user_theme_color }}">
+                    </div>
+                </div>
+                <div class="customize-row">
+                    <label class="customize-label">Быстрый выбор:</label>
+                    <div class="preset-colors">
+                        <div class="preset-dot" style="background:#a855f7" data-color="#a855f7"></div>
+                        <div class="preset-dot" style="background:#ec4899" data-color="#ec4899"></div>
+                        <div class="preset-dot" style="background:#3b82f6" data-color="#3b82f6"></div>
+                        <div class="preset-dot" style="background:#10b981" data-color="#10b981"></div>
+                        <div class="preset-dot" style="background:#f59e0b" data-color="#f59e0b"></div>
+                        <div class="preset-dot" style="background:#ef4444" data-color="#ef4444"></div>
+                        <div class="preset-dot" style="background:#ffffff" data-color="#ffffff"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <aside class="sidebar">
+            <form method="GET" action="{{ url_for('home') }}">
+                <div class="filter-section">
+                    <div class="filter-title">Категории</div>
+                    <label class="filter-item"><input type="checkbox" name="category" value="Одежда" {% if 'Одежда' in selected_categories %}checked{% endif %}> Одежда</label>
+                    <label class="filter-item"><input type="checkbox" name="category" value="Аксессуары" {% if 'Аксессуары' in selected_categories %}checked{% endif %}> Аксессуары</label>
+                    <label class="filter-item"><input type="checkbox" name="category" value="Обувь" {% if 'Обувь' in selected_categories %}checked{% endif %}> Обувь</label>
+                    <label class="filter-item"><input type="checkbox" name="category" value="Причёски" {% if 'Причёски' in selected_categories %}checked{% endif %}> Причёски</label>
+                    <label class="filter-item"><input type="checkbox" name="category" value="Мебель" {% if 'Мебель' in selected_categories %}checked{% endif %}> Мебель</label>
+                    <label class="filter-item"><input type="checkbox" name="category" value="Декор" {% if 'Декор' in selected_categories %}checked{% endif %}> Декор</label>
+                </div>
+
+                <div class="filter-section">
+                    <div class="filter-title">Цвет предмета</div>
+                    <div class="color-grid">
+                        <label class="color-dot" style="background:#ff4444" title="Красный"><input type="radio" name="color" value="Красный" {% if selected_color == 'Красный' %}checked{% endif %} style="display:none"></label>
+                        <label class="color-dot" style="background:#ff9933" title="Оранжевый"><input type="radio" name="color" value="Оранжевый" {% if selected_color == 'Оранжевый' %}checked{% endif %} style="display:none"></label>
+                        <label class="color-dot" style="background:#ffdd33" title="Жёлтый"><input type="radio" name="color" value="Жёлтый" {% if selected_color == 'Жёлтый' %}checked{% endif %} style="display:none"></label>
+                        <label class="color-dot" style="background:#44cc44" title="Зелёный"><input type="radio" name="color" value="Зелёный" {% if selected_color == 'Зелёный' %}checked{% endif %} style="display:none"></label>
+                        <label class="color-dot" style="background:#4488ff" title="Синий"><input type="radio" name="color" value="Синий" {% if selected_color == 'Синий' %}checked{% endif %} style="display:none"></label>
+                        <label class="color-dot" style="background:#aa44ff" title="Фиолетовый"><input type="radio" name="color" value="Фиолетовый" {% if selected_color == 'Фиолетовый' %}checked{% endif %} style="display:none"></label>
+                        <label class="color-dot" style="background:#ff44aa" title="Розовый"><input type="radio" name="color" value="Розовый" {% if selected_color == 'Розовый' %}checked{% endif %} style="display:none"></label>
+                        <label class="color-dot" style="background:#ffffff" title="Белый"><input type="radio" name="color" value="Белый" {% if selected_color == 'Белый' %}checked{% endif %} style="display:none"></label>
+                        <label class="color-dot" style="background:#888888" title="Серый"><input type="radio" name="color" value="Серый" {% if selected_color == 'Серый' %}checked{% endif %} style="display:none"></label>
+                        <label class="color-dot" style="background:#222222" title="Чёрный"><input type="radio" name="color" value="Чёрный" {% if selected_color == 'Чёрный' %}checked{% endif %} style="display:none"></label>
+                    </div>
+                </div>
+
+                <div class="filter-section">
+                    <div class="filter-title">Сортировка</div>
+                    <select name="sort" onchange="this.form.submit()">
+                        <option value="new" {% if selected_sort == 'new' %}selected{% endif %}>Сначала новые</option>
+                        <option value="popular" {% if selected_sort == 'popular' %}selected{% endif %}>Популярные</option>
+                        <option value="likes" {% if selected_sort == 'likes' %}selected{% endif %}>Больше лайков</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width:100%; margin-top:8px;">Применить фильтры</button>
+            </form>
+        </aside>
+
+        <main class="main-content">
+            <div class="items-grid">
+                {% if items %}
+                    {% for item in items %}
+                    <a href="{{ url_for('view_item', item_id=item.id) }}" class="item-card">
+                        <div class="item-image" style="background-image:url('{{ item.image }}')"></div>
+                        <div class="item-info">
+                            <div class="item-title">{{ item.title }}</div>
+                            {% if item.price %}
+                                <div class="item-price">💰 {{ item.price }}</div>
+                            {% endif %}
+                            <div class="item-meta">
+                                <div class="item-author">
+                                    <div class="author-avatar" style="{% if item.author_color %}background-color:{{ item.author_color }};{% endif %}"></div>
+                                    <span>{{ item.author_name }}</span>
+                                </div>
+                                <div class="item-stats">
+                                    <span>👁️ {{ item.views }}</span>
+                                    <span>❤️ {{ item.likes }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <div class="icon">📦</div>
+                        <div class="title">Пока нет публикаций</div>
+                        <div>Зарегистрируйся и добавь первый предмет!</div>
+                    </div>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const customizeBtn = document.getElementById('customizeBtn');
+        const customizePanel = document.getElementById('customizePanel');
+        const colorPicker = document.getElementById('colorPicker');
+        const colorText = document.getElementById('colorText');
+        customizeBtn.addEventListener('click', (e) => { e.stopPropagation(); customizePanel.classList.toggle('open'); });
+        document.addEventListener('click', (e) => {
+            if (!customizePanel.contains(e.target) && e.target !== customizeBtn) customizePanel.classList.remove('open');
+        });
+        function applyColor(color) {
+            document.documentElement.style.setProperty('--accent-color', color);
+            document.documentElement.style.setProperty('--accent-hover', darkenColor(color, 20));
+            colorPicker.value = color; colorText.value = color;
+            localStorage.setItem('siteColor', color);
+        }
+        function darkenColor(hex, percent) {
+            const num = parseInt(hex.replace('#', ''), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = Math.max((num >> 16) - amt, 0);
+            const G = Math.max((num >> 8 & 0x00FF) - amt, 0);
+            const B = Math.max((num & 0x0000FF) - amt, 0);
+            return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
+        }
+        colorPicker.addEventListener('input', (e) => applyColor(e.target.value));
+        colorText.addEventListener('change', (e) => {
+            let value = e.target.value.trim();
+            if (value.startsWith('rgb')) {
+                const match = value.match(/\d+/g);
+                if (match && match.length >= 3) {
+                    value = '#' + [parseInt(match[0]), parseInt(match[1]), parseInt(match[2])].map(x => x.toString(16).padStart(2, '0')).join('');
+                }
+            }
+            if (/^#[0-9A-Fa-f]{6}$/.test(value)) applyColor(value);
+            else { alert('Неверный формат. Используй HEX (#a855f7) или RGB (rgb(168, 85, 247))'); colorText.value = colorPicker.value; }
+        });
+        document.querySelectorAll('.preset-dot').forEach(dot => dot.addEventListener('click', () => applyColor(dot.dataset.color)));
+        const savedColor = localStorage.getItem('siteColor');
+        if (savedColor) applyColor(savedColor);
+        document.querySelectorAll('.color-dot input[type="radio"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('selected'));
+                if (e.target.checked) e.target.parentElement.classList.add('selected');
+            });
+        });
+    </script>
+</body>
+</html>

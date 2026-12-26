@@ -1,0 +1,8 @@
+venv/
+.env
+catalog.db
+uploads/
+__pycache__/
+*.pyc
+cloudflared-windows-amd64.exe
+upload_test.py

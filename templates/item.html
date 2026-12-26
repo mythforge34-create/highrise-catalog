@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ item.title }} — HIGHRISE CATALOG</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root { --accent-color: {{ user_theme_color }}; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #0f0f0f; color: #e0e0e0; min-height: 100vh; }
+        .nav-bar { background-color: #1a1a1a; padding: 12px 24px; border-bottom: 1px solid #2a2a2a; }
+        .nav-content { max-width: 900px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+        .nav-logo { color: var(--accent-color); font-weight: 700; font-size: 18px; text-decoration: none; }
+        .nav-links { display: flex; gap: 12px; flex-wrap: wrap; }
+        .btn { padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; font-weight: 500; text-decoration: none; display: inline-block; }
+        .btn-secondary { background-color: #2a2a2a; color: #e0e0e0; }
+        .btn-secondary:hover { background-color: #3a3a3a; }
+        .container { max-width: 900px; margin: 0 auto; padding: 24px; }
+        .item-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-bottom: 32px; }
+        .item-image { width: 100%; aspect-ratio: 1; background-color: #1a1a1a; border-radius: 12px; background-size: cover; background-position: center; }
+        .item-details { display: flex; flex-direction: column; gap: 16px; }
+        .item-title { font-size: 28px; font-weight: 700; color: #fff; }
+        .item-price-big { font-size: 22px; font-weight: 700; color: var(--accent-color); }
+        .item-meta { display: flex; flex-direction: column; gap: 12px; }
+        .meta-row { display: flex; gap: 12px; font-size: 14px; }
+        .meta-label { color: #888; min-width: 100px; }
+        .meta-value { color: #e0e0e0; }
+        .item-description { background-color: #1a1a1a; padding: 20px; border-radius: 12px; margin-bottom: 24px; }
+        .description-title { font-size: 16px; font-weight: 600; color: #fff; margin-bottom: 12px; }
+        .description-text { color: #ccc; line-height: 1.6; white-space: pre-wrap; }
+        .hashtags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+        .hashtag { background-color: #2a2a2a; padding: 6px 12px; border-radius: 16px; font-size: 13px; color: var(--accent-color); }
+        .author-card { background-color: #1a1a1a; padding: 20px; border-radius: 12px; display: flex; align-items: center; gap: 16px; margin-top: 24px; text-decoration: none; }
+        .author-avatar { width: 60px; height: 60px; border-radius: 50%; background-color: #2a2a2a; background-size: cover; background-position: center; border: 3px solid var(--accent-color); }
+        .author-info { flex: 1; }
+        .author-name { font-size: 18px; font-weight: 600; color: #fff; }
+        .author-nick { font-size: 13px; color: #888; margin-top: 4px; }
+        .action-buttons { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+        .btn-favorite { background-color: #2a2a2a; color: #e0e0e0; display: flex; align-items: center; gap: 8px; }
+        .btn-favorite.active { background-color: #ef4444; color: white; }
+        .btn-report { background-color: #3a1e1e; color: #f87171; }
+        .btn-delete { background-color: #ef4444; color: white; }
+        .btn-delete:hover { background-color: #dc2626; }
+        .flash { padding: 12px; border-radius: 8px; margin-bottom: 20px; }
+        .flash.success { background-color: #1e3a1e; color: #4ade80; }
+        .flash.error { background-color: #3a1e1e; color: #f87171; }
+        .report-form { display: none; background-color: #1a1a1a; padding: 16px; border-radius: 8px; margin-top: 12px; }
+        .report-form textarea { width: 100%; padding: 10px; background-color: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 8px; color: #e0e0e0; font-size: 14px; margin-bottom: 12px; min-height: 80px; }
+        @media (max-width: 768px) { .item-layout { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="nav-bar">
+        <div class="nav-content">
+            <a href="{{ url_for('home') }}" class="nav-logo">HIGHRISE CATALOG</a>
+            <div class="nav-links">
+                <a href="{{ url_for('home') }}" class="btn btn-secondary">Назад</a>
+                {% if user %}
+                <a href="{{ url_for('profile') }}" class="btn btn-secondary">👤 Профиль</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <div class="item-layout">
+            <div class="item-image" style="background-image:url('{{ item.image }}')"></div>
+
+            <div class="item-details">
+                <h1 class="item-title">{{ item.title }}</h1>
+
+                {% if item.price %}
+                    <div class="item-price-big">💰 {{ item.price }}</div>
+                {% endif %}
+
+                <div class="item-meta">
+                    <div class="meta-row"><span class="meta-label">Категория:</span><span class="meta-value">{{ item.category or 'Не указана' }}</span></div>
+                    <div class="meta-row"><span class="meta-label">Цвет:</span><span class="meta-value">{{ item.color or 'Не указан' }}</span></div>
+                    <div class="meta-row"><span class="meta-label">Просмотры:</span><span class="meta-value">👁️ {{ item.views }}</span></div>
+                    <div class="meta-row"><span class="meta-label">Лайки:</span><span class="meta-value">❤️ {{ item.likes }}</span></div>
+                </div>
+
+                <div class="action-buttons">
+                    {% if user %}
+                        <a href="{{ url_for('toggle_favorite', item_id=item.id) }}" class="btn btn-favorite {% if is_favorite %}active{% endif %}">
+                            {% if is_favorite %}❤️ В избранном{% else %}🤍 В избранное{% endif %}
+                        </a>
+                        {% if user.id == item.user_id or admin_mode %}
+                            <a href="{{ url_for('delete_item', item_id=item.id) }}" class="btn btn-delete" onclick="return confirm('Удалить это объявление?')">🗑️ Удалить</a>
+                        {% else %}
+                            <button class="btn btn-report" onclick="toggleReportForm()">🚩 Пожаловаться</button>
+                        {% endif %}
+                    {% else %}
+                        <a href="{{ url_for('login') }}" class="btn btn-secondary">Войди, чтобы добавить в избранное</a>
+                    {% endif %}
+                </div>
+
+                {% if user and user.id != item.user_id and not admin_mode %}
+                <div class="report-form" id="reportForm">
+                    <form method="POST" action="{{ url_for('report_item', item_id=item.id) }}">
+                        <textarea name="reason" placeholder="Опиши причину жалобы..."></textarea>
+                        <button type="submit" class="btn btn-report">Отправить жалобу</button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if item.description %}
+        <div class="item-description">
+            <div class="description-title">Описание</div>
+            <div class="description-text">{{ item.description }}</div>
+        </div>
+        {% endif %}
+
+        {% if item.hashtags %}
+        <div class="hashtags">
+            {% for tag in item.hashtags.replace('#', '').split(',') %}
+                <span class="hashtag">#{{ tag.strip() }}</span>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <a href="{{ url_for('view_user', username=item.author_name) }}" style="text-decoration:none;">
+            <div class="author-card">
+                <div class="author-avatar" style="background-image:url('{{ item.author_avatar }}')"></div>
+                <div class="author-info">
+                    <div class="author-name">{{ item.author_name }}</div>
+                    {% if item.author_highrise %}
+                        <div class="author-nick">Highrise: @{{ item.author_highrise }}</div>
+                    {% endif %}
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <script>
+        function toggleReportForm() {
+            const form = document.getElementById('reportForm');
+            if (form) form.style.display = form.style.display === 'none' ? 'block' : 'none';
+        }
+        const savedColor = localStorage.getItem('siteColor');
+        if (savedColor) document.documentElement.style.setProperty('--accent-color', savedColor);
+    </script>
+</body>
+</html>

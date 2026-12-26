@@ -1,0 +1,463 @@
+from flask import Flask, render_template, request, redirect, url_for, session, flash, send_from_directory
+from database import get_db, init_db, ensure_columns
+from werkzeug.security import generate_password_hash, check_password_hash
+from dotenv import load_dotenv
+import cloudinary
+import cloudinary.uploader
+import os
+import re
+import time
+
+load_dotenv()
+
+ADMIN_USERNAMES = ['Star_Weaver', 'I_STAR', 'Iskalatorva', 'MofiMaff']
+
+app = Flask(__name__)
+app.secret_key = 'highrise_catalog_secret_key_2024'
+app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024
+
+cloudinary.config(
+    cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME"),
+    api_key=os.getenv("CLOUDINARY_API_KEY"),
+    api_secret=os.getenv("CLOUDINARY_API_SECRET")
+)
+
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
+
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+def upload_to_cloudinary(file, folder):
+    result = cloudinary.uploader.upload(file, folder=folder, resource_type='image')
+    return result['secure_url']
+
+def delete_image(value):
+    if not value:
+        return
+    if value.startswith('http'):
+        m = re.search(r'/image/upload/v\d+/([^?]+)', value)
+        if m:
+            public_id = m.group(1)
+            public_id = re.sub(r'\.[a-zA-Z0-9]+$', '', public_id)
+            cloudinary.uploader.destroy(public_id)
+    else:
+        filepath = os.path.join('uploads', value)
+        if os.path.exists(filepath):
+            os.remove(filepath)
+
+init_db()
+ensure_columns()
+
+def make_admins():
+    if not ADMIN_USERNAMES:
+        return
+    db = get_db()
+    for nick in ADMIN_USERNAMES:
+        db.execute('UPDATE users SET is_admin=1 WHERE username=?', (nick,))
+    db.commit()
+    db.close()
+
+make_admins()
+
+def get_current_user():
+    if 'user_id' not in session:
+        return None
+    db = get_db()
+    user = db.execute('SELECT * FROM users WHERE id = ?', (session['user_id'],)).fetchone()
+    db.close()
+    return user
+
+def is_admin(user):
+    if not user:
+        return False
+    return user['username'] in ADMIN_USERNAMES or user['is_admin'] == 1
+
+def get_theme_color(user):
+    if user and user['theme_color']:
+        return user['theme_color']
+    return '#a855f7'
+
+@app.route('/')
+def home():
+    db = get_db()
+    categories = request.args.getlist('category')
+    color = request.args.get('color', '')
+    search = request.args.get('search', '')
+    sort = request.args.get('sort', 'new')
+
+    query = '''
+        SELECT items.*, users.username as author_name, users.theme_color as author_color
+        FROM items 
+        JOIN users ON items.user_id = users.id
+        WHERE 1=1
+    '''
+    params = []
+    if categories:
+        placeholders = ','.join(['?' for _ in categories])
+        query += f' AND items.category IN ({placeholders})'
+        params.extend(categories)
+    if color:
+        query += ' AND items.color = ?'
+        params.append(color)
+    if search:
+        query += ' AND (items.title LIKE ? OR items.description LIKE ? OR items.hashtags LIKE ?)'
+        params.extend([f'%{search}%', f'%{search}%', f'%{search}%'])
+    if sort == 'popular' or sort == 'likes':
+        query += ' ORDER BY items.likes DESC'
+    else:
+        query += ' ORDER BY items.created_at DESC'
+
+    items = db.execute(query, params).fetchall()
+    db.close()
+    user = get_current_user()
+    return render_template('index.html', user=user, items=items,
+                           selected_categories=categories, selected_color=color,
+                           search_query=search, selected_sort=sort,
+                           admin_mode=is_admin(user), user_theme_color=get_theme_color(user))
+
+@app.route('/uploads/<filename>')
+def uploaded_file(filename):
+    return send_from_directory('uploads', filename)
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    if request.method == 'POST':
+        username = request.form['username']
+        password = request.form['password']
+        hashed_password = generate_password_hash(password)
+        try:
+            db = get_db()
+            db.execute('INSERT INTO users (username, password) VALUES (?, ?)', (username, hashed_password))
+            db.commit()
+            db.close()
+            flash('Регистрация успешна! Теперь войди.', 'success')
+            return redirect(url_for('login'))
+        except Exception:
+            flash('Пользователь с таким именем уже существует.', 'error')
+    return render_template('register.html')
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        username = request.form['username']
+        password = request.form['password']
+        db = get_db()
+        user = db.execute('SELECT * FROM users WHERE username = ?', (username,)).fetchone()
+        db.close()
+        if user and check_password_hash(user['password'], password):
+            session['user_id'] = user['id']
+            flash('Вход выполнен!', 'success')
+            return redirect(url_for('home'))
+        else:
+            flash('Неверное имя или пароль.', 'error')
+    return render_template('login.html')
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    flash('Ты вышла из аккаунта.', 'success')
+    return redirect(url_for('home'))
+
+@app.route('/profile')
+def profile():
+    user = get_current_user()
+    if not user:
+        flash('Сначала войди в аккаунт.', 'error')
+        return redirect(url_for('login'))
+    db = get_db()
+    my_items = db.execute('SELECT * FROM items WHERE user_id = ? ORDER BY created_at DESC', (user['id'],)).fetchall()
+    favorites = db.execute('''
+        SELECT items.* FROM items 
+        JOIN favorites ON items.id = favorites.item_id 
+        WHERE favorites.user_id = ?
+        ORDER BY favorites.created_at DESC
+    ''', (user['id'],)).fetchall()
+    db.close()
+    return render_template('profile.html', user=user, my_items=my_items,
+                           favorites=favorites, admin_mode=is_admin(user),
+                           user_theme_color=get_theme_color(user))
+
+@app.route('/update_profile', methods=['POST'])
+def update_profile():
+    user = get_current_user()
+    if not user:
+        return redirect(url_for('login'))
+
+    name = request.form.get('name', '')
+    highrise_nick = request.form.get('highrise_nick', '')
+    bio = request.form.get('bio', '')
+    contact_type = request.form.get('contact_type', '')
+    contact_value = request.form.get('contact_value', '')
+    contact_visible = 1 if request.form.get('contact_visible') else 0
+    theme_color = request.form.get('theme_color', '#a855f7')
+
+    avatar_filename = user['avatar']
+    if 'avatar' in request.files:
+        file = request.files['avatar']
+        if file and file.filename != '':
+            if allowed_file(file.filename):
+                new_avatar = upload_to_cloudinary(file, 'highrise/avatars')
+                delete_image(user['avatar'])
+                avatar_filename = new_avatar
+            else:
+                flash('Аватарка должна быть картинкой (png, jpg, jpeg, gif, webp).', 'error')
+                return redirect(url_for('profile'))
+
+    banner_filename = user['banner']
+    if 'banner' in request.files:
+        file = request.files['banner']
+        if file and file.filename != '':
+            if allowed_file(file.filename):
+                new_banner = upload_to_cloudinary(file, 'highrise/banners')
+                delete_image(user['banner'])
+                banner_filename = new_banner
+            else:
+                flash('Баннер должен быть картинкой (png, jpg, jpeg, gif, webp).', 'error')
+                return redirect(url_for('profile'))
+
+    db = get_db()
+    db.execute('''
+        UPDATE users SET name=?, highrise_nick=?, bio=?, contact_type=?, 
+        contact_value=?, contact_visible=?, theme_color=?, avatar=?, banner=?
+        WHERE id=?
+    ''', (name, highrise_nick, bio, contact_type, contact_value, contact_visible,
+          theme_color, avatar_filename, banner_filename, user['id']))
+    db.commit()
+    db.close()
+    flash('Профиль обновлён!', 'success')
+    return redirect(url_for('profile'))
+
+@app.route('/add_item', methods=['GET', 'POST'])
+def add_item():
+    user = get_current_user()
+    if not user:
+        flash('Сначала войди в аккаунт, чтобы публиковать.', 'error')
+        return redirect(url_for('login'))
+
+    if request.method == 'POST':
+        title = request.form.get('title', '').strip()
+        description = request.form.get('description', '').strip()
+        category = request.form.get('category', '').strip()
+        color = request.form.get('color', '').strip()
+        hashtags = request.form.get('hashtags', '').strip()
+        price = request.form.get('price', '').strip()
+
+        if not title:
+            flash('Введи название предмета.', 'error')
+            return redirect(url_for('add_item'))
+
+        file = request.files.get('image')
+        if not file or file.filename == '':
+            flash('Прикрепи фотографию предмета.', 'error')
+            return redirect(url_for('add_item'))
+        if not allowed_file(file.filename):
+            flash('Неверный формат. Используй png, jpg, jpeg, gif или webp.', 'error')
+            return redirect(url_for('add_item'))
+
+        image_url = upload_to_cloudinary(file, 'highrise/items')
+
+        db = get_db()
+        db.execute('''
+            INSERT INTO items (user_id, title, description, category, color, hashtags, image, price)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (user['id'], title, description, category, color, hashtags, image_url, price))
+        db.commit()
+        db.close()
+        flash('Предмет опубликован!', 'success')
+        return redirect(url_for('home'))
+
+    return render_template('add_item.html', user=user, admin_mode=is_admin(user),
+                           user_theme_color=get_theme_color(user))
+
+@app.route('/item/<int:item_id>')
+def view_item(item_id):
+    db = get_db()
+    db.execute('UPDATE items SET views = views + 1 WHERE id = ?', (item_id,))
+    db.commit()
+    item = db.execute('''
+        SELECT items.*, users.username as author_name, users.theme_color as author_color,
+               users.avatar as author_avatar, users.highrise_nick as author_highrise
+        FROM items 
+        JOIN users ON items.user_id = users.id
+        WHERE items.id = ?
+    ''', (item_id,)).fetchone()
+    if not item:
+        flash('Предмет не найден.', 'error')
+        return redirect(url_for('home'))
+
+    user = get_current_user()
+    is_favorite = False
+    if user:
+        fav = db.execute('SELECT id FROM favorites WHERE user_id = ? AND item_id = ?',
+                         (user['id'], item_id)).fetchone()
+        is_favorite = fav is not None
+    db.close()
+    return render_template('item.html', item=item, user=user,
+                           is_favorite=is_favorite, admin_mode=is_admin(user),
+                           user_theme_color=get_theme_color(user))
+
+@app.route('/user/<username>')
+def view_user(username):
+    db = get_db()
+    profile_user = db.execute('SELECT * FROM users WHERE username = ?', (username,)).fetchone()
+    if not profile_user:
+        flash('Пользователь не найден.', 'error')
+        return redirect(url_for('home'))
+    items = db.execute('SELECT * FROM items WHERE user_id = ? ORDER BY created_at DESC',
+                       (profile_user['id'],)).fetchall()
+    db.close()
+    current_user = get_current_user()
+    return render_template('user_profile.html', profile_user=profile_user,
+                           items=items, user=current_user, admin_mode=is_admin(current_user),
+                           user_theme_color=get_theme_color(profile_user))
+
+@app.route('/toggle_favorite/<int:item_id>')
+def toggle_favorite(item_id):
+    user = get_current_user()
+    if not user:
+        flash('Сначала войди в аккаунт.', 'error')
+        return redirect(url_for('login'))
+    db = get_db()
+    existing = db.execute('SELECT id FROM favorites WHERE user_id = ? AND item_id = ?',
+                          (user['id'], item_id)).fetchone()
+    if existing:
+        db.execute('DELETE FROM favorites WHERE user_id = ? AND item_id = ?', (user['id'], item_id))
+        db.execute('UPDATE items SET likes = MAX(0, likes - 1) WHERE id = ?', (item_id,))
+        flash('Удалено из избранного.', 'success')
+    else:
+        db.execute('INSERT INTO favorites (user_id, item_id) VALUES (?, ?)', (user['id'], item_id))
+        db.execute('UPDATE items SET likes = likes + 1 WHERE id = ?', (item_id,))
+        flash('Добавлено в избранное! ❤️', 'success')
+    db.commit()
+    db.close()
+    return redirect(url_for('view_item', item_id=item_id))
+
+@app.route('/report_item/<int:item_id>', methods=['POST'])
+def report_item(item_id):
+    user = get_current_user()
+    if not user:
+        flash('Сначала войди в аккаунт.', 'error')
+        return redirect(url_for('login'))
+    reason = request.form.get('reason', '')
+    db = get_db()
+    db.execute('''
+        INSERT INTO reports (reporter_id, item_id, report_type, reason)
+        VALUES (?, ?, 'item', ?)
+    ''', (user['id'], item_id, reason))
+    db.commit()
+    db.close()
+    flash('Жалоба отправлена. Модератор проверит.', 'success')
+    return redirect(url_for('view_item', item_id=item_id))
+
+@app.route('/report_user/<username>', methods=['POST'])
+def report_user(username):
+    user = get_current_user()
+    if not user:
+        flash('Сначала войди в аккаунт.', 'error')
+        return redirect(url_for('login'))
+    reason = request.form.get('reason', '')
+    db = get_db()
+    reported = db.execute('SELECT id FROM users WHERE username = ?', (username,)).fetchone()
+    if reported:
+        db.execute('''
+            INSERT INTO reports (reporter_id, user_id, report_type, reason)
+            VALUES (?, ?, 'user', ?)
+        ''', (user['id'], reported['id'], reason))
+        db.commit()
+    db.close()
+    flash('Жалоба отправлена. Модератор проверит.', 'success')
+    return redirect(url_for('view_user', username=username))
+
+@app.route('/delete_item/<int:item_id>')
+def delete_item(item_id):
+    user = get_current_user()
+    if not user:
+        flash('Сначала войди в аккаунт.', 'error')
+        return redirect(url_for('login'))
+    db = get_db()
+    item = db.execute('SELECT * FROM items WHERE id = ?', (item_id,)).fetchone()
+    if not item:
+        flash('Предмет не найден.', 'error')
+        return redirect(url_for('home'))
+    if item['user_id'] != user['id'] and not is_admin(user):
+        flash('Удалить может только автор или администратор.', 'error')
+        return redirect(url_for('home'))
+    delete_image(item['image'])
+    db.execute('DELETE FROM items WHERE id = ?', (item_id,))
+    db.execute('DELETE FROM favorites WHERE item_id = ?', (item_id,))
+    db.commit()
+    db.close()
+    flash('Объявление удалено.', 'success')
+    return redirect(url_for('home'))
+
+@app.route('/admin')
+def admin():
+    user = get_current_user()
+    if not user or not is_admin(user):
+        flash('Доступ запрещён.', 'error')
+        return redirect(url_for('home'))
+    db = get_db()
+    reports = db.execute('''
+        SELECT reports.*, users.username as reporter_name,
+               items.title as item_title, items.image as item_image,
+               reported_user.username as reported_username
+        FROM reports
+        LEFT JOIN users ON reports.reporter_id = users.id
+        LEFT JOIN items ON reports.item_id = items.id
+        LEFT JOIN users as reported_user ON reports.user_id = reported_user.id
+        ORDER BY reports.created_at DESC
+    ''').fetchall()
+    db.close()
+    return render_template('admin.html', user=user, reports=reports, admin_mode=True,
+                           user_theme_color=get_theme_color(user))
+
+@app.route('/admin/delete_item/<int:item_id>')
+def admin_delete_item(item_id):
+    user = get_current_user()
+    if not user or not is_admin(user):
+        flash('Доступ запрещён.', 'error')
+        return redirect(url_for('home'))
+    db = get_db()
+    item = db.execute('SELECT image FROM items WHERE id = ?', (item_id,)).fetchone()
+    if item:
+        delete_image(item['image'])
+    db.execute('DELETE FROM items WHERE id = ?', (item_id,))
+    db.execute('DELETE FROM favorites WHERE item_id = ?', (item_id,))
+    db.commit()
+    db.close()
+    flash('Предмет удалён.', 'success')
+    return redirect(url_for('admin'))
+
+@app.route('/admin/delete_user/<int:user_id>')
+def admin_delete_user(user_id):
+    user = get_current_user()
+    if not user or not is_admin(user):
+        flash('Доступ запрещён.', 'error')
+        return redirect(url_for('home'))
+    db = get_db()
+    target = db.execute('SELECT avatar, banner FROM users WHERE id = ?', (user_id,)).fetchone()
+    if target:
+        delete_image(target['avatar'])
+        delete_image(target['banner'])
+    db.execute('DELETE FROM users WHERE id = ?', (user_id,))
+    db.execute('DELETE FROM items WHERE user_id = ?', (user_id,))
+    db.commit()
+    db.close()
+    flash('Пользователь удалён.', 'success')
+    return redirect(url_for('admin'))
+
+@app.route('/admin/delete_report/<int:report_id>')
+def admin_delete_report(report_id):
+    user = get_current_user()
+    if not user or not is_admin(user):
+        flash('Доступ запрещён.', 'error')
+        return redirect(url_for('home'))
+    db = get_db()
+    db.execute('DELETE FROM reports WHERE id = ?', (report_id,))
+    db.commit()
+    db.close()
+    flash('Жалоба удалена.', 'success')
+    return redirect(url_for('admin'))
+
+if __name__ == '__main__':
+    app.run(debug=True, host='0.0.0.0', port=5000)

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мой профиль — HIGHRISE CATALOG</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root { --accent-color: {{ user_theme_color }}; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #0f0f0f; color: #e0e0e0; min-height: 100vh; }
+        .nav-bar { background-color: #1a1a1a; padding: 12px 24px; border-bottom: 1px solid #2a2a2a; }
+        .nav-content { max-width: 900px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+        .nav-logo { color: var(--accent-color); font-weight: 700; font-size: 18px; text-decoration: none; }
+        .btn { padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; font-weight: 500; text-decoration: none; display: inline-block; }
+        .btn-secondary { background-color: #2a2a2a; color: #e0e0e0; }
+        .btn-secondary:hover { background-color: #3a3a3a; }
+        .btn-primary { background-color: var(--accent-color); color: white; }
+        .btn-primary:hover { opacity: 0.9; }
+        .container { max-width: 900px; margin: 0 auto; padding: 24px; }
+        .banner { width: 100%; height: 180px; background-color: #1a1a1a; background-size: cover; background-position: center; border-radius: 12px; }
+        .avatar-wrapper { display: flex; justify-content: center; margin-top: -60px; position: relative; z-index: 10; }
+        .avatar { width: 100px; height: 100px; border-radius: 50%; background-color: #2a2a2a; background-size: cover; background-position: center; border: 4px solid #0f0f0f; box-shadow: 0 0 0 4px #1a1a1a; }
+        .profile-info { text-align: center; margin-top: 16px; }
+        .profile-name { font-size: 24px; font-weight: 700; color: #fff; }
+        .profile-username { font-size: 14px; color: #888; margin-top: 4px; }
+        .profile-bio { font-size: 14px; color: #ccc; margin-top: 12px; max-width: 500px; margin-left: auto; margin-right: auto; }
+        .profile-contact { font-size: 13px; color: var(--accent-color); margin-top: 8px; }
+        .tabs { display: flex; gap: 8px; margin-top: 24px; border-bottom: 1px solid #2a2a2a; }
+        .tab { padding: 12px 20px; cursor: pointer; font-size: 14px; font-weight: 500; color: #888; border-bottom: 2px solid transparent; }
+        .tab.active { color: var(--accent-color); border-bottom-color: var(--accent-color); }
+        .tab-content { display: none; padding: 24px 0; }
+        .tab-content.active { display: block; }
+        .items-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+        .item-card { background-color: #1a1a1a; border-radius: 12px; overflow: hidden; position: relative; }
+        .item-image { width: 100%; aspect-ratio: 1; background-color: #2a2a2a; background-size: cover; background-position: center; }
+        .item-info { padding: 12px; }
+        .item-title { font-size: 14px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .item-stats { display: flex; justify-content: space-between; font-size: 12px; color: #888; margin-top: 6px; }
+        .delete-btn { position: absolute; top: 8px; right: 8px; background: #ef4444; color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; }
+        .delete-btn:hover { background: #dc2626; }
+        .empty-state { text-align: center; padding: 60px 20px; color: #888; }
+        .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+        .edit-section { background-color: #1a1a1a; padding: 24px; border-radius: 12px; margin-top: 24px; }
+        .edit-title { font-size: 18px; font-weight: 600; color: #fff; margin-bottom: 20px; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 13px; color: #888; margin-bottom: 6px; }
+        .form-group input, .form-group textarea { width: 100%; padding: 10px 12px; background-color: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 8px; color: #e0e0e0; font-size: 14px; font-family: inherit; }
+        .form-group input:focus, .form-group textarea:focus { outline: none; border-color: var(--accent-color); }
+        .form-group textarea { min-height: 80px; resize: vertical; }
+        .checkbox-row { display: flex; align-items: center; gap: 8px; }
+        .checkbox-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent-color); }
+        .color-row { display: flex; gap: 12px; align-items: center; }
+        .color-row input[type="color"] { width: 50px; height: 40px; border: none; border-radius: 8px; cursor: pointer; background: none; }
+        .flash { padding: 12px; border-radius: 8px; margin-bottom: 20px; }
+        .flash.success { background-color: #1e3a1e; color: #4ade80; }
+        .flash.error { background-color: #3a1e1e; color: #f87171; }
+        .preview-box { width: 100%; height: 120px; background-color: #2a2a2a; border-radius: 8px; background-size: cover; background-position: center; margin-bottom: 8px; }
+        .avatar-preview { width: 80px; height: 80px; border-radius: 50%; background-color: #2a2a2a; background-size: cover; background-position: center; margin: 0 auto 8px; }
+        @media (max-width: 768px) { .items-grid { grid-template-columns: repeat(2, 1fr); } }
+    </style>
+</head>
+<body>
+    <div class="nav-bar">
+        <div class="nav-content">
+            <a href="{{ url_for('home') }}" class="nav-logo">HIGHRISE CATALOG</a>
+            <div style="display:flex; gap:12px;">
+                <a href="{{ url_for('home') }}" class="btn btn-secondary">На главную</a>
+                <a href="{{ url_for('logout') }}" class="btn btn-secondary">Выйти</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <div class="banner" style="{% if user.banner %}background-image:url('{{ user.banner }}');{% endif %}"></div>
+        <div class="avatar-wrapper">
+            <div class="avatar" style="{% if user.avatar %}background-image:url('{{ user.avatar }}');{% endif %}"></div>
+        </div>
+        <div class="profile-info">
+            <div class="profile-name">{{ user.name or user.username }}</div>
+            <div class="profile-username">@{{ user.username }}</div>
+            {% if user.highrise_nick %}
+                <div class="profile-contact">Highrise: @{{ user.highrise_nick }}</div>
+            {% endif %}
+            {% if user.bio %}
+                <div class="profile-bio">{{ user.bio }}</div>
+            {% endif %}
+            {% if user.contact_visible and user.contact_type and user.contact_value %}
+                <div class="profile-contact">📩 {{ user.contact_type }}: {{ user.contact_value }}</div>
+            {% endif %}
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" data-tab="items">Мои публикации ({{ my_items|length }})</div>
+            <div class="tab" data-tab="favorites">Избранное ({{ favorites|length }})</div>
+            <div class="tab" data-tab="edit">✏️ Редактировать</div>
+        </div>
+
+        <div class="tab-content active" id="tab-items">
+            {% if my_items %}
+                <div class="items-grid">
+                    {% for item in my_items %}
+                    <div class="item-card">
+                        <a href="{{ url_for('view_item', item_id=item.id) }}" style="text-decoration:none; display:block;">
+                            <div class="item-image" style="background-image:url('{{ item.image }}')"></div>
+                            <div class="item-info">
+                                <div class="item-title">{{ item.title }}</div>
+                                <div class="item-stats">
+                                    <span>👁️ {{ item.views }}</span>
+                                    <span>❤️ {{ item.likes }}</span>
+                                </div>
+                            </div>
+                        </a>
+                        <a href="{{ url_for('delete_item', item_id=item.id) }}" class="delete-btn" onclick="return confirm('Удалить это объявление?')">🗑️</a>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <div class="icon">📦</div>
+                    <div>Ты ещё ничего не опубликовала</div>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="tab-content" id="tab-favorites">
+            {% if favorites %}
+                <div class="items-grid">
+                    {% for item in favorites %}
+                    <a href="{{ url_for('view_item', item_id=item.id) }}" class="item-card" style="text-decoration:none;">
+                        <div class="item-image" style="background-image:url('{{ item.image }}')"></div>
+                        <div class="item-info">
+                            <div class="item-title">{{ item.title }}</div>
+                            <div class="item-stats">
+                                <span>👁️ {{ item.views }}</span>
+                                <span>❤️ {{ item.likes }}</span>
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <div class="icon">💔</div>
+                    <div>Ты ещё ничего не добавила в избранное</div>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="tab-content" id="tab-edit">
+            <form method="POST" action="{{ url_for('update_profile') }}" enctype="multipart/form-data" class="edit-section">
+                <div class="edit-title">Редактировать профиль</div>
+
+                <div class="form-group">
+                    <label>Аватарка</label>
+                    <div class="avatar-preview" id="avatarPreview" style="{% if user.avatar %}background-image:url('{{ user.avatar }}');{% endif %}"></div>
+                    <input type="file" name="avatar" id="avatarInput" accept="image/*">
+                </div>
+
+                <div class="form-group">
+                    <label>Баннер</label>
+                    <div class="preview-box" id="bannerPreview" style="{% if user.banner %}background-image:url('{{ user.banner }}');{% endif %}"></div>
+                    <input type="file" name="banner" id="bannerInput" accept="image/*">
+                </div>
+
+                <div class="form-group">
+                    <label>Имя (отображаемое)</label>
+                    <input type="text" name="name" value="{{ user.name }}" placeholder="Твоё имя">
+                </div>
+
+                <div class="form-group">
+                    <label>Ник в Highrise</label>
+                    <input type="text" name="highrise_nick" value="{{ user.highrise_nick }}" placeholder="@nickname">
+                </div>
+
+                <div class="form-group">
+                    <label>О себе</label>
+                    <textarea name="bio" placeholder="Расскажи о себе...">{{ user.bio }}</textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Тип контакта</label>
+                    <input type="text" name="contact_type" value="{{ user.contact_type }}" placeholder="Например: Telegram">
+                </div>
+
+                <div class="form-group">
+                    <label>Значение контакта</label>
+                    <input type="text" name="contact_value" value="{{ user.contact_value }}" placeholder="Например: @username">
+                </div>
+
+                <div class="form-group">
+                    <div class="checkbox-row">
+                        <input type="checkbox" name="contact_visible" id="contactVisible" {% if user.contact_visible %}checked{% endif %}>
+                        <label for="contactVisible" style="margin:0;">Показывать контакт другим</label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Цвет сайта</label>
+                    <div class="color-row">
+                        <input type="color" name="theme_color" value="{{ user.theme_color }}">
+                        <span style="font-size:13px; color:#888;">Выбери свой цвет</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width:100%; padding:14px; font-size:16px;">Сохранить изменения</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+            });
+        });
+
+        const avatarInput = document.getElementById('avatarInput');
+        const avatarPreview = document.getElementById('avatarPreview');
+        if (avatarInput) {
+            avatarInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => { avatarPreview.style.backgroundImage = `url(${ev.target.result})`; };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        const bannerInput = document.getElementById('bannerInput');
+        const bannerPreview = document.getElementById('bannerPreview');
+        if (bannerInput) {
+            bannerInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => { bannerPreview.style.backgroundImage = `url(${ev.target.result})`; };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        const savedColor = localStorage.getItem('siteColor');
+        if (savedColor) document.documentElement.style.setProperty('--accent-color', savedColor);
+    </script>
+</body>
+</html>
