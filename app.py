@@ -9,7 +9,7 @@ import re
 
 load_dotenv()
 
-ADMIN_USERNAMES = ['Star_Weaver', 'I_STAR', 'Iskalatorva', 'MofiMaff']
+ADMIN_USERNAMES = ['Star_Weaver']
 
 app = Flask(__name__)
 app.secret_key = 'highrise_catalog_secret_key_2024'
@@ -157,6 +157,15 @@ def register():
     if request.method == 'POST':
         username = request.form['username']
         password = request.form['password']
+        password_confirm = request.form.get('password_confirm', '')
+
+        if len(password) < 6:
+            flash('Пароль должен быть минимум 6 символов.', 'error')
+            return render_template('register.html')
+        if password != password_confirm:
+            flash('Пароли не совпадают.', 'error')
+            return render_template('register.html')
+
         hashed_password = generate_password_hash(password)
         try:
             db = get_db()
@@ -273,6 +282,12 @@ def add_item():
         if not title:
             flash('Введи название предмета.', 'error')
             return redirect(url_for('add_item'))
+        if not category:
+            flash('Выбери категорию.', 'error')
+            return redirect(url_for('add_item'))
+        if not color:
+            flash('Выбери цвет.', 'error')
+            return redirect(url_for('add_item'))
 
         file = request.files.get('image')
         if not file or file.filename == '':
@@ -293,6 +308,62 @@ def add_item():
         return redirect(url_for('home'))
 
     return render_template('add_item.html', user=user, admin_mode=is_admin(user),
+                           user_theme_color=get_theme_color(user))
+
+@app.route('/edit_item/<int:item_id>', methods=['GET', 'POST'])
+def edit_item(item_id):
+    user = get_current_user()
+    if not user:
+        flash('Сначала войди.', 'error')
+        return redirect(url_for('login'))
+
+    db = get_db()
+    item = db.execute('SELECT * FROM items WHERE id = ?', (item_id,)).fetchone()
+
+    if not item:
+        flash('Предмет не найден.', 'error')
+        db.close()
+        return redirect(url_for('home'))
+
+    if item['user_id'] != user['id'] and not is_admin(user):
+        flash('Редактировать может только автор или админ.', 'error')
+        db.close()
+        return redirect(url_for('home'))
+
+    if request.method == 'POST':
+        title = request.form.get('title', '').strip()
+        description = request.form.get('description', '').strip()
+        category = request.form.get('category', '').strip()
+        color = request.form.get('color', '').strip()
+        hashtags = request.form.get('hashtags', '').strip()
+        price = request.form.get('price', '').strip()
+
+        if not title:
+            flash('Введи название.', 'error')
+            db.close()
+            return redirect(url_for('edit_item', item_id=item_id))
+
+        new_image_url = item['image']
+        file = request.files.get('image')
+        if file and file.filename != '':
+            if allowed_file(file.filename):
+                new_image_url = upload_to_cloudinary(file, 'highrise/items')
+                delete_image(item['image'])
+            else:
+                flash('Неверный формат фото.', 'error')
+                db.close()
+                return redirect(url_for('edit_item', item_id=item_id))
+
+        db.execute('''UPDATE items SET title=?, description=?, category=?, color=?,
+            hashtags=?, image=?, price=? WHERE id=?''',
+            (title, description, category, color, hashtags, new_image_url, price, item_id))
+        db.commit(); db.close()
+        flash('Предмет обновлён!', 'success')
+        return redirect(url_for('view_item', item_id=item_id))
+
+    db.close()
+    return render_template('edit_item.html', item=item, user=user,
+                           admin_mode=is_admin(user),
                            user_theme_color=get_theme_color(user))
 
 @app.route('/item/<int:item_id>')
@@ -486,12 +557,13 @@ def admin():
     return render_template('admin.html', user=user, reports=reports, admin_mode=True,
                            user_theme_color=get_theme_color(user))
 
-@app.route('/admin/delete_item/<int:item_id>')
+@app.route('/admin/delete_item/<int:item_id>', methods=['POST'])
 def admin_delete_item(item_id):
     user = get_current_user()
     if not user or not is_admin(user):
         flash('Доступ запрещён.', 'error')
         return redirect(url_for('home'))
+    reason = request.form.get('reason', '')
     db = get_db()
     item = db.execute('SELECT image FROM items WHERE id = ?', (item_id,)).fetchone()
     if item:
@@ -499,15 +571,16 @@ def admin_delete_item(item_id):
     db.execute('DELETE FROM items WHERE id = ?', (item_id,))
     db.execute('DELETE FROM favorites WHERE item_id = ?', (item_id,))
     db.commit(); db.close()
-    flash('Предмет удалён.', 'success')
+    flash(f'Предмет удалён. Причина: {reason or "не указана"}', 'success')
     return redirect(url_for('admin'))
 
-@app.route('/admin/delete_user/<int:user_id>')
+@app.route('/admin/delete_user/<int:user_id>', methods=['POST'])
 def admin_delete_user(user_id):
     user = get_current_user()
     if not user or not is_admin(user):
         flash('Доступ запрещён.', 'error')
         return redirect(url_for('home'))
+    reason = request.form.get('reason', '')
     db = get_db()
     target = db.execute('SELECT avatar, banner FROM users WHERE id = ?', (user_id,)).fetchone()
     if target:
@@ -516,7 +589,7 @@ def admin_delete_user(user_id):
     db.execute('DELETE FROM users WHERE id = ?', (user_id,))
     db.execute('DELETE FROM items WHERE user_id = ?', (user_id,))
     db.commit(); db.close()
-    flash('Пользователь удалён.', 'success')
+    flash(f'Пользователь удалён. Причина: {reason or "не указана"}', 'success')
     return redirect(url_for('admin'))
 
 @app.route('/admin/delete_report/<int:report_id>')
@@ -531,35 +604,37 @@ def admin_delete_report(report_id):
     flash('Жалоба удалена.', 'success')
     return redirect(url_for('admin'))
 
-@app.route('/admin/remove_avatar/<int:user_id>')
+@app.route('/admin/remove_avatar/<int:user_id>', methods=['POST'])
 def admin_remove_avatar(user_id):
     user = get_current_user()
     if not user or not is_admin(user):
         flash('Доступ запрещён.', 'error')
         return redirect(url_for('home'))
+    reason = request.form.get('reason', '')
     db = get_db()
     target = db.execute('SELECT avatar FROM users WHERE id = ?', (user_id,)).fetchone()
     if target:
         delete_image(target['avatar'])
         db.execute('UPDATE users SET avatar = ? WHERE id = ?', ('', user_id))
         db.commit()
-        flash('Аватарка удалена.', 'success')
+        flash(f'Аватарка удалена. Причина: {reason or "не указана"}', 'success')
     db.close()
     return redirect(request.referrer or url_for('home'))
 
-@app.route('/admin/remove_banner/<int:user_id>')
+@app.route('/admin/remove_banner/<int:user_id>', methods=['POST'])
 def admin_remove_banner(user_id):
     user = get_current_user()
     if not user or not is_admin(user):
         flash('Доступ запрещён.', 'error')
         return redirect(url_for('home'))
+    reason = request.form.get('reason', '')
     db = get_db()
     target = db.execute('SELECT banner FROM users WHERE id = ?', (user_id,)).fetchone()
     if target:
         delete_image(target['banner'])
         db.execute('UPDATE users SET banner = ? WHERE id = ?', ('', user_id))
         db.commit()
-        flash('Баннер удалён.', 'success')
+        flash(f'Баннер удалён. Причина: {reason or "не указана"}', 'success')
     db.close()
     return redirect(request.referrer or url_for('home'))
 

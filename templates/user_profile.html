@@ -63,6 +63,12 @@
         .admin-panel { background-color: #1a1a1a; padding: 16px; border-radius: 12px; margin-top: 16px; }
         .admin-panel h3 { font-size: 14px; color: #888; margin-bottom: 12px; }
         .admin-panel .btn { margin: 4px; font-size: 12px; padding: 6px 12px; }
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-overlay.open { display: flex; }
+        .modal { background: #1a1a1a; padding: 24px; border-radius: 12px; max-width: 400px; width: 90%; }
+        .modal h3 { color: #fff; margin-bottom: 12px; font-size: 18px; }
+        .modal textarea { width: 100%; padding: 10px; background-color: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 8px; color: #e0e0e0; font-size: 14px; min-height: 80px; font-family: inherit; margin-bottom: 16px; }
+        .modal-actions { display: flex; gap: 12px; justify-content: flex-end; }
         @media (max-width: 768px) { .items-grid { grid-template-columns: repeat(2, 1fr); } }
     </style>
 </head>
@@ -84,7 +90,9 @@
             {% if profile_user.is_admin == 1 or profile_user.username in ['Star_Weaver'] %}<div class="admin-badge-corner">🛡️ админ</div>{% endif %}
             {% if admin_mode %}
             <div class="banner-admin-actions">
-                {% if profile_user.banner %}<a href="{{ url_for('admin_remove_banner', user_id=profile_user.id) }}" class="btn btn-danger" style="font-size:12px; padding:6px 12px;" onclick="return confirm('Удалить баннер?')">🗑️ Баннер</a>{% endif %}
+                {% if profile_user.banner %}
+                <button class="btn btn-danger" style="font-size:12px; padding:6px 12px;" onclick="openModal('banner')">🗑️ Баннер</button>
+                {% endif %}
             </div>
             {% endif %}
         </div>
@@ -124,8 +132,9 @@
             {% if admin_mode %}
             <div class="admin-panel">
                 <h3>🛡️ Админ-действия</h3>
-                {% if profile_user.avatar %}<a href="{{ url_for('admin_remove_avatar', user_id=profile_user.id) }}" class="btn btn-danger" onclick="return confirm('Удалить аватарку?')">🗑️ Удалить аватарку</a>{% endif %}
-                {% if profile_user.banner %}<a href="{{ url_for('admin_remove_banner', user_id=profile_user.id) }}" class="btn btn-danger" onclick="return confirm('Удалить баннер?')">🗑️ Удалить баннер</a>{% endif %}
+                {% if profile_user.avatar %}
+                <button class="btn btn-danger" onclick="openModal('avatar')">🗑️ Удалить аватарку</button>
+                {% endif %}
                 <div style="margin-top:12px;">
                     <h3 style="font-size:13px;">Бейджи:</h3>
                     {% if 'fast' not in badges %}<a href="{{ url_for('admin_add_badge', username=profile_user.username, badge_type='fast') }}" class="btn btn-warning">+ Фастер</a>{% else %}<a href="{{ url_for('admin_remove_badge', username=profile_user.username, badge_type='fast') }}" class="btn btn-danger">- Фастер</a>{% endif %}
@@ -162,8 +171,39 @@
             <div class="empty-state"><div class="icon">📦</div><div>У пользователя пока нет публикаций</div></div>
         {% endif %}
     </div>
+
+    <!-- МОДАЛКА УДАЛЕНИЯ АВАТАРКИ -->
+    <div class="modal-overlay" id="modal-avatar">
+        <div class="modal">
+            <h3>Удалить аватарку?</h3>
+            <form method="POST" action="{{ url_for('admin_remove_avatar', user_id=profile_user.id) }}">
+                <textarea name="reason" placeholder="Причина удаления (необязательно)"></textarea>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('avatar')">Отмена</button>
+                    <button type="submit" class="btn btn-danger">Удалить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- МОДАЛКА УДАЛЕНИЯ БАННЕРА -->
+    <div class="modal-overlay" id="modal-banner">
+        <div class="modal">
+            <h3>Удалить баннер?</h3>
+            <form method="POST" action="{{ url_for('admin_remove_banner', user_id=profile_user.id) }}">
+                <textarea name="reason" placeholder="Причина удаления (необязательно)"></textarea>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('banner')">Отмена</button>
+                    <button type="submit" class="btn btn-danger">Удалить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
         function toggleReportForm() { const form = document.getElementById('reportForm'); if (form) form.style.display = form.style.display === 'none' ? 'block' : 'none'; }
+        function openModal(type) { document.getElementById('modal-' + type).classList.add('open'); }
+        function closeModal(type) { document.getElementById('modal-' + type).classList.remove('open'); }
         const savedColor = localStorage.getItem('siteColor');
         if (savedColor) document.documentElement.style.setProperty('--accent-color', savedColor);
     </script>

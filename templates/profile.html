@@ -45,6 +45,8 @@
         .item-stats { display: flex; justify-content: space-between; font-size: 12px; color: #888; margin-top: 6px; }
         .delete-btn { position: absolute; top: 8px; right: 8px; background: #ef4444; color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; }
         .delete-btn:hover { background: #dc2626; }
+        .edit-btn { position: absolute; top: 8px; right: 42px; background: #3b82f6; color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; }
+        .edit-btn:hover { background: #2563eb; }
         .pin-btn { position: absolute; top: 8px; left: 8px; background: #f59e0b; color: #000; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; }
         .pin-btn:hover { background: #d97706; }
         .empty-state { text-align: center; padding: 60px 20px; color: #888; }
@@ -129,6 +131,7 @@
                             <a href="{{ url_for('pin_item', item_id=item.id) }}" class="pin-btn" title="Закрепить">📍</a>
                             {% endif %}
                         {% endif %}
+                        <a href="{{ url_for('edit_item', item_id=item.id) }}" class="edit-btn" title="Редактировать">✏️</a>
                         <a href="{{ url_for('delete_item', item_id=item.id) }}" class="delete-btn" onclick="return confirm('Удалить?')">🗑️</a>
                     </div>
                     {% endfor %}

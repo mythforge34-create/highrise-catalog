@@ -6,107 +6,58 @@
     <title>Регистрация — HIGHRISE CATALOG</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background-color: #0f0f0f;
-            color: #e0e0e0;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .form-container {
-            background-color: #1a1a1a;
-            padding: 40px;
-            border-radius: 16px;
-            width: 100%;
-            max-width: 400px;
-            border: 1px solid #2a2a2a;
-        }
-        h1 {
-            color: #a855f7;
-            font-size: 28px;
-            margin-bottom: 24px;
-            text-align: center;
-        }
-        .form-group { margin-bottom: 20px; }
-        label {
-            display: block;
-            margin-bottom: 8px;
-            font-size: 14px;
-            color: #888;
-        }
-        input {
-            width: 100%;
-            padding: 12px 16px;
-            background-color: #2a2a2a;
-            border: 1px solid #3a3a3a;
-            border-radius: 8px;
-            color: #e0e0e0;
-            font-size: 14px;
-        }
-        input:focus {
-            outline: none;
-            border-color: #a855f7;
-        }
-        .btn {
-            width: 100%;
-            padding: 12px;
-            background-color: #a855f7;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: 500;
-            cursor: pointer;
-            margin-top: 10px;
-        }
-        .btn:hover { background-color: #9333ea; }
-        .link {
-            text-align: center;
-            margin-top: 20px;
-            font-size: 14px;
-        }
-        .link a {
-            color: #a855f7;
-            text-decoration: none;
-        }
+        :root { --accent-color: #a855f7; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #0f0f0f; color: #e0e0e0; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+        .form-container { max-width: 400px; width: 100%; padding: 24px; }
+        .form-card { background-color: #1a1a1a; padding: 32px; border-radius: 16px; }
+        h1 { color: #fff; font-size: 28px; margin-bottom: 8px; text-align: center; }
+        .subtitle { color: #888; font-size: 14px; text-align: center; margin-bottom: 24px; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 13px; color: #888; margin-bottom: 6px; }
+        .form-group input { width: 100%; padding: 12px; background-color: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 8px; color: #e0e0e0; font-size: 14px; }
+        .form-group input:focus { outline: none; border-color: var(--accent-color); }
+        .btn { width: 100%; padding: 14px; border-radius: 8px; border: none; cursor: pointer; font-size: 16px; font-weight: 600; text-decoration: none; display: block; text-align: center; margin-top: 8px; }
+        .btn-primary { background-color: var(--accent-color); color: white; }
+        .btn-primary:hover { opacity: 0.9; }
+        .flash { padding: 12px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; }
+        .flash.success { background-color: #1e3a1e; color: #4ade80; }
+        .flash.error { background-color: #3a1e1e; color: #f87171; }
+        .link { text-align: center; margin-top: 16px; font-size: 14px; color: #888; }
+        .link a { color: var(--accent-color); text-decoration: none; }
         .link a:hover { text-decoration: underline; }
-        .flash {
-            padding: 12px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            font-size: 14px;
-        }
-        .flash.success { background-color: #1e3a1e; color: #4ade80; border: 1px solid #2d5a2d; }
-        .flash.error { background-color: #3a1e1e; color: #f87171; border: 1px solid #5a2d2d; }
+        .hint { font-size: 12px; color: #666; margin-top: 4px; }
     </style>
 </head>
 <body>
     <div class="form-container">
-        <h1>Регистрация</h1>
-        
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% for category, message in messages %}
-                <div class="flash {{ category }}">{{ message }}</div>
-            {% endfor %}
-        {% endwith %}
-        
-        <form method="POST">
-            <div class="form-group">
-                <label>Имя пользователя</label>
-                <input type="text" name="username" required placeholder="Придумай ник">
-            </div>
-            <div class="form-group">
-                <label>Пароль</label>
-                <input type="password" name="password" required placeholder="Минимум 6 символов">
-            </div>
-            <button type="submit" class="btn">Зарегистрироваться</button>
-        </form>
-        
-        <div class="link">
-            Уже есть аккаунт? <a href="{{ url_for('login') }}">Войти</a>
+        <div class="form-card">
+            <h1>Регистрация</h1>
+            <div class="subtitle">Создай аккаунт HIGHRISE CATALOG</div>
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}
+            {% endwith %}
+            <form method="POST" action="{{ url_for('register') }}">
+                <div class="form-group">
+                    <label>Никнейм *</label>
+                    <input type="text" name="username" required placeholder="Например: Star_Weaver">
+                </div>
+                <div class="form-group">
+                    <label>Пароль *</label>
+                    <input type="password" name="password" id="password" required placeholder="Минимум 6 символов" minlength="6">
+                    <div class="hint">Минимум 6 символов</div>
+                </div>
+                <div class="form-group">
+                    <label>Повтори пароль *</label>
+                    <input type="password" name="password_confirm" id="password_confirm" required placeholder="Ещё раз пароль" minlength="6">
+                </div>
+                <button type="submit" class="btn btn-primary">Зарегистрироваться</button>
+            </form>
+            <div class="link">Уже есть аккаунт? <a href="{{ url_for('login') }}">Войти</a></div>
         </div>
     </div>
+    <script>
+        const savedColor = localStorage.getItem('siteColor');
+        if (savedColor) document.documentElement.style.setProperty('--accent-color', savedColor);
+    </script>
 </body>
 </html>

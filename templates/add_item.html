@@ -34,13 +34,10 @@
         .chip:hover { border-color: var(--accent-color); }
         .chip.selected { background-color: var(--accent-color); color: #fff; border-color: var(--accent-color); }
         .color-grid { display: flex; flex-wrap: wrap; gap: 10px; }
-        .color-dot { width: 36px; height: 36px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; position: relative; }
+        .color-dot { width: 36px; height: 36px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; }
         .color-dot:hover { transform: scale(1.1); }
         .color-dot.selected { border-color: #fff; box-shadow: 0 0 0 3px var(--accent-color); }
         .color-dot input { display: none; }
-        .custom-color-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
-        .custom-color-row input[type="color"] { width: 40px; height: 36px; border: none; border-radius: 8px; cursor: pointer; background: none; }
-        .custom-color-row input[type="text"] { flex: 1; padding: 8px 12px; background-color: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 8px; color: #e0e0e0; font-size: 14px; }
     </style>
 </head>
 <body>
@@ -87,7 +84,7 @@
                 <input type="text" name="price" placeholder="Например: 500 робуксов / Торг / Бесплатно">
             </div>
             <div class="form-group">
-                <label>Цвет (нажми на кружок или выбери свой)</label>
+                <label>Цвет * (нажми на кружок)</label>
                 <div class="color-grid" id="colorGrid">
                     <label class="color-dot" style="background:#ff4444" data-color="Красный"><input type="radio" name="color_pick" value="Красный"></label>
                     <label class="color-dot" style="background:#ff9933" data-color="Оранжевый"><input type="radio" name="color_pick" value="Оранжевый"></label>
@@ -101,11 +98,7 @@
                     <label class="color-dot" style="background:#222222" data-color="Чёрный"><input type="radio" name="color_pick" value="Чёрный"></label>
                     <label class="color-dot" style="background:linear-gradient(135deg,#ff44aa,#4488ff)" data-color="Разноцветный"><input type="radio" name="color_pick" value="Разноцветный"></label>
                 </div>
-                <div class="custom-color-row">
-                    <input type="color" id="customColorPicker" value="#a855f7">
-                    <input type="text" id="customColorName" placeholder="Или впиши название своего цвета">
-                </div>
-                <input type="hidden" name="color" id="colorInput">
+                <input type="hidden" name="color" id="colorInput" required>
             </div>
             <div class="form-group">
                 <label>Описание</label>
@@ -138,26 +131,12 @@
             });
         });
         const colorInput = document.getElementById('colorInput');
-        const customColorName = document.getElementById('customColorName');
-        const customColorPicker = document.getElementById('customColorPicker');
         document.querySelectorAll('#colorGrid .color-dot').forEach(dot => {
             dot.addEventListener('click', () => {
                 document.querySelectorAll('#colorGrid .color-dot').forEach(d => d.classList.remove('selected'));
                 dot.classList.add('selected');
                 colorInput.value = dot.dataset.color;
-                customColorName.value = '';
             });
-        });
-        customColorName.addEventListener('input', () => {
-            if (customColorName.value.trim()) {
-                document.querySelectorAll('#colorGrid .color-dot').forEach(d => d.classList.remove('selected'));
-                colorInput.value = customColorName.value.trim();
-            }
-        });
-        customColorPicker.addEventListener('input', () => {
-            document.querySelectorAll('#colorGrid .color-dot').forEach(d => d.classList.remove('selected'));
-            customColorName.value = customColorPicker.value;
-            colorInput.value = customColorPicker.value;
         });
         const savedColor = localStorage.getItem('siteColor');
         if (savedColor) document.documentElement.style.setProperty('--accent-color', savedColor);
