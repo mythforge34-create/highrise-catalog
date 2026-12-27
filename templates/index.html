@@ -22,6 +22,7 @@
         .btn-secondary:hover { background-color: #3a3a3a; }
         .btn-icon { width: 40px; height: 40px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; background-color: #2a2a2a; color: #e0e0e0; border-radius: 8px; border: none; cursor: pointer; }
         .btn-icon:hover { background-color: #3a3a3a; }
+        .filter-toggle { display: none; }
         .customize-panel { display: none; position: absolute; top: 60px; right: 0; background-color: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 12px; padding: 20px; width: 280px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); z-index: 200; }
         .customize-panel.open { display: block; }
         .customize-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; color: #ffffff; }
@@ -35,7 +36,8 @@
         .preset-dot { width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; }
         .preset-dot:hover { transform: scale(1.1); }
         .container { max-width: 1400px; margin: 24px auto; padding: 0 24px; display: flex; gap: 24px; }
-        .sidebar { width: 250px; flex-shrink: 0; }
+        .sidebar { width: 250px; flex-shrink: 0; transition: all 0.3s; }
+        .sidebar.collapsed { display: none; }
         .filter-section { background-color: #1a1a1a; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
         .filter-title { font-size: 16px; font-weight: 600; margin-bottom: 12px; color: #ffffff; }
         .filter-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; cursor: pointer; font-size: 14px; }
@@ -65,6 +67,7 @@
             .search-bar { order: 3; max-width: 100%; width: 100%; }
             .container { flex-direction: column; }
             .sidebar { width: 100%; }
+            .filter-toggle { display: inline-block; }
             .items-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
             .customize-panel { right: 12px; width: calc(100% - 24px); }
         }
@@ -89,6 +92,7 @@
                     <a href="{{ url_for('login') }}" class="btn btn-secondary">Войти</a>
                     <a href="{{ url_for('register') }}" class="btn btn-primary">Регистрация</a>
                 {% endif %}
+                <button class="btn-icon filter-toggle" id="filterToggle" title="Фильтры">🔍</button>
                 <button class="btn-icon" id="customizeBtn" title="Настроить цвет">🎨</button>
             </div>
 
@@ -118,16 +122,21 @@
     </header>
 
     <div class="container">
-        <aside class="sidebar">
+        <aside class="sidebar" id="sidebar">
             <form method="GET" action="{{ url_for('home') }}">
                 <div class="filter-section">
                     <div class="filter-title">Категории</div>
-                    <label class="filter-item"><input type="checkbox" name="category" value="Одежда" {% if 'Одежда' in selected_categories %}checked{% endif %}> Одежда</label>
                     <label class="filter-item"><input type="checkbox" name="category" value="Аксессуары" {% if 'Аксессуары' in selected_categories %}checked{% endif %}> Аксессуары</label>
-                    <label class="filter-item"><input type="checkbox" name="category" value="Обувь" {% if 'Обувь' in selected_categories %}checked{% endif %}> Обувь</label>
-                    <label class="filter-item"><input type="checkbox" name="category" value="Причёски" {% if 'Причёски' in selected_categories %}checked{% endif %}> Причёски</label>
-                    <label class="filter-item"><input type="checkbox" name="category" value="Мебель" {% if 'Мебель' in selected_categories %}checked{% endif %}> Мебель</label>
-                    <label class="filter-item"><input type="checkbox" name="category" value="Декор" {% if 'Декор' in selected_categories %}checked{% endif %}> Декор</label>
+                    <label class="filter-item"><input type="checkbox" name="category" value="Низ" {% if 'Низ' in selected_categories %}checked{% endif %}> Низ</label>
+                    <label class="filter-item"><input type="checkbox" name="category" value="Глаза" {% if 'Глаза' in selected_categories %}checked{% endif %}> Глаза</label>
+                    <label class="filter-item"><input type="checkbox" name="category" value="Растительность на лице" {% if 'Растительность на лице' in selected_categories %}checked{% endif %}> Растительность на лице</label>
+                    <label class="filter-item"><input type="checkbox" name="category" value="Верх и низ" {% if 'Верх и низ' in selected_categories %}checked{% endif %}> Верх и низ</label>
+                    <label class="filter-item"><input type="checkbox" name="category" value="Прически" {% if 'Прически' in selected_categories %}checked{% endif %}> Прически</label>
+                    <label class="filter-item"><input type="checkbox" name="category" value="Рот" {% if 'Рот' in selected_categories %}checked{% endif %}> Рот</label>
+                    <label class="filter-item"><input type="checkbox" name="category" value="Нос" {% if 'Нос' in selected_categories %}checked{% endif %}> Нос</label>
+                    <label class="filter-item"><input type="checkbox" name="category" value="Губы" {% if 'Губы' in selected_categories %}checked{% endif %}> Губы</label>
+                    <label class="filter-item"><input type="checkbox" name="category" value="Топ" {% if 'Топ' in selected_categories %}checked{% endif %}> Топ</label>
+                    <label class="filter-item"><input type="checkbox" name="category" value="Мероприятия" {% if 'Мероприятия' in selected_categories %}checked{% endif %}> 🎉 Мероприятия</label>
                 </div>
 
                 <div class="filter-section">
@@ -152,6 +161,9 @@
                         <option value="new" {% if selected_sort == 'new' %}selected{% endif %}>Сначала новые</option>
                         <option value="popular" {% if selected_sort == 'popular' %}selected{% endif %}>Популярные</option>
                         <option value="likes" {% if selected_sort == 'likes' %}selected{% endif %}>Больше лайков</option>
+                        {% if user %}
+                        <option value="following" {% if selected_sort == 'following' %}selected{% endif %}>👥 Подписки</option>
+                        {% endif %}
                     </select>
                 </div>
 
@@ -227,7 +239,7 @@
                 }
             }
             if (/^#[0-9A-Fa-f]{6}$/.test(value)) applyColor(value);
-            else { alert('Неверный формат. Используй HEX (#a855f7) или RGB (rgb(168, 85, 247))'); colorText.value = colorPicker.value; }
+            else { alert('Неверный формат.'); colorText.value = colorPicker.value; }
         });
         document.querySelectorAll('.preset-dot').forEach(dot => dot.addEventListener('click', () => applyColor(dot.dataset.color)));
         const savedColor = localStorage.getItem('siteColor');
@@ -238,6 +250,14 @@
                 if (e.target.checked) e.target.parentElement.classList.add('selected');
             });
         });
+
+        const filterToggle = document.getElementById('filterToggle');
+        const sidebar = document.getElementById('sidebar');
+        if (filterToggle) {
+            filterToggle.addEventListener('click', () => {
+                sidebar.classList.toggle('collapsed');
+            });
+        }
     </script>
 </body>
 </html>

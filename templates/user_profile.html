@@ -14,17 +14,32 @@
         .btn { padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; font-weight: 500; text-decoration: none; display: inline-block; }
         .btn-secondary { background-color: #2a2a2a; color: #e0e0e0; }
         .btn-secondary:hover { background-color: #3a3a3a; }
+        .btn-primary { background-color: var(--accent-color); color: white; }
+        .btn-primary:hover { opacity: 0.9; }
         .btn-report { background-color: #3a1e1e; color: #f87171; }
         .btn-report:hover { background-color: #5a2a2a; }
+        .btn-danger { background-color: #ef4444; color: white; }
+        .btn-danger:hover { background-color: #dc2626; }
+        .btn-warning { background-color: #f59e0b; color: white; }
+        .btn-warning:hover { background-color: #d97706; }
         .container { max-width: 900px; margin: 0 auto; padding: 24px; }
-        .banner { width: 100%; height: 180px; background-color: #1a1a1a; background-size: cover; background-position: center; border-radius: 12px; }
+        .banner { width: 100%; height: 180px; background-color: #1a1a1a; background-size: cover; background-position: center; border-radius: 12px; position: relative; }
+        .banner-admin-actions { position: absolute; top: 8px; right: 8px; display: flex; gap: 8px; }
         .avatar-wrapper { display: flex; justify-content: center; margin-top: -60px; position: relative; z-index: 10; }
-        .avatar { width: 100px; height: 100px; border-radius: 50%; background-color: #2a2a2a; background-size: cover; background-position: center; border: 4px solid #0f0f0f; box-shadow: 0 0 0 4px #1a1a1a; }
+        .avatar { width: 100px; height: 100px; border-radius: 50%; background-color: #2a2a2a; background-size: cover; background-position: center; border: 4px solid #0f0f0f; box-shadow: 0 0 0 4px #1a1a1a; position: relative; }
         .profile-info { text-align: center; margin-top: 16px; }
-        .profile-name { font-size: 24px; font-weight: 700; color: #fff; }
+        .profile-name { font-size: 24px; font-weight: 700; color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
         .profile-username { font-size: 14px; color: #888; margin-top: 4px; }
         .profile-bio { font-size: 14px; color: #ccc; margin-top: 12px; max-width: 500px; margin-left: auto; margin-right: auto; }
         .profile-contact { font-size: 13px; color: var(--accent-color); margin-top: 8px; }
+        .badges { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+        .badge { padding: 4px 12px; border-radius: 16px; font-size: 12px; font-weight: 600; }
+        .badge-admin { background-color: #7c3aed; color: white; }
+        .badge-fast { background-color: #10b981; color: white; }
+        .badge-organizer { background-color: #f59e0b; color: white; }
+        .stats { display: flex; gap: 24px; justify-content: center; margin-top: 12px; font-size: 13px; color: #888; }
+        .stats span { color: #e0e0e0; font-weight: 600; }
+        .action-buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
         .items-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-top: 32px; }
         .item-card { background-color: #1a1a1a; border-radius: 12px; overflow: hidden; text-decoration: none; display: block; }
         .item-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(168, 85, 247, 0.2); transition: all 0.2s; }
@@ -40,7 +55,9 @@
         .flash.error { background-color: #3a1e1e; color: #f87171; }
         .report-form { background-color: #1a1a1a; padding: 16px; border-radius: 8px; margin-top: 16px; max-width: 500px; margin-left: auto; margin-right: auto; }
         .report-form textarea { width: 100%; padding: 10px; background-color: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 8px; color: #e0e0e0; font-size: 14px; margin-bottom: 12px; min-height: 80px; font-family: inherit; }
-        .report-form textarea:focus { outline: none; border-color: var(--accent-color); }
+        .admin-panel { background-color: #1a1a1a; padding: 16px; border-radius: 12px; margin-top: 16px; }
+        .admin-panel h3 { font-size: 14px; color: #888; margin-bottom: 12px; }
+        .admin-panel .btn { margin: 4px; font-size: 12px; padding: 6px 12px; }
         @media (max-width: 768px) { .items-grid { grid-template-columns: repeat(2, 1fr); } }
     </style>
 </head>
@@ -64,13 +81,34 @@
             {% endfor %}
         {% endwith %}
 
-        <div class="banner" style="{% if profile_user.banner %}background-image:url('{{ profile_user.banner }}');{% endif %}"></div>
+        <div class="banner" style="{% if profile_user.banner %}background-image:url('{{ profile_user.banner }}');{% endif %}">
+            {% if admin_mode %}
+            <div class="banner-admin-actions">
+                {% if profile_user.banner %}
+                <a href="{{ url_for('admin_remove_banner', user_id=profile_user.id) }}" class="btn btn-danger" style="font-size:12px; padding:6px 12px;" onclick="return confirm('Удалить баннер?')">🗑️ Баннер</a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+
         <div class="avatar-wrapper">
             <div class="avatar" style="{% if profile_user.avatar %}background-image:url('{{ profile_user.avatar }}');{% endif %}"></div>
         </div>
+
         <div class="profile-info">
-            <div class="profile-name">{{ profile_user.name or profile_user.username }}</div>
+            <div class="profile-name">
+                {{ profile_user.name or profile_user.username }}
+                {% if profile_user.is_admin == 1 or profile_user.username in ['Star_Weaver'] %}
+                    <span class="badge badge-admin">🛡️ Админ</span>
+                {% endif %}
+            </div>
             <div class="profile-username">@{{ profile_user.username }}</div>
+
+            <div class="badges">
+                {% if 'fast' in badges %}<span class="badge badge-fast">🏃 Фастер</span>{% endif %}
+                {% if 'organizer' in badges %}<span class="badge badge-organizer">🎉 Организатор</span>{% endif %}
+            </div>
+
             {% if profile_user.highrise_nick %}
                 <div class="profile-contact">Highrise: @{{ profile_user.highrise_nick }}</div>
             {% endif %}
@@ -80,19 +118,54 @@
             {% if profile_user.contact_visible and profile_user.contact_type and profile_user.contact_value %}
                 <div class="profile-contact">📩 {{ profile_user.contact_type }}: {{ profile_user.contact_value }}</div>
             {% endif %}
-        </div>
 
-        {% if user and user.id != profile_user.id %}
-        <div style="text-align:center; margin-top:16px;">
-            <button class="btn btn-report" onclick="toggleReportForm()">🚩 Пожаловаться на пользователя</button>
+            <div class="stats">
+                <div>Подписчики: <span>{{ followers_count }}</span></div>
+                <div>Подписки: <span>{{ following_count }}</span></div>
+            </div>
+
+            {% if user and user.id != profile_user.id %}
+            <div class="action-buttons">
+                {% if is_following %}
+                    <a href="{{ url_for('unsubscribe', username=profile_user.username) }}" class="btn btn-secondary">Отписаться</a>
+                {% else %}
+                    <a href="{{ url_for('subscribe', username=profile_user.username) }}" class="btn btn-primary">👥 Подписаться</a>
+                {% endif %}
+                <button class="btn btn-report" onclick="toggleReportForm()">🚩 Пожаловаться</button>
+            </div>
+            <div class="report-form" id="reportForm" style="display:none;">
+                <form method="POST" action="{{ url_for('report_user', username=profile_user.username) }}">
+                    <textarea name="reason" placeholder="Опиши причину жалобы..."></textarea>
+                    <button type="submit" class="btn btn-report" style="width:100%;">Отправить жалобу</button>
+                </form>
+            </div>
+
+            {% if admin_mode %}
+            <div class="admin-panel">
+                <h3>🛡️ Админ-действия</h3>
+                {% if profile_user.avatar %}
+                <a href="{{ url_for('admin_remove_avatar', user_id=profile_user.id) }}" class="btn btn-danger" onclick="return confirm('Удалить аватарку?')">🗑️ Удалить аватарку</a>
+                {% endif %}
+                {% if profile_user.banner %}
+                <a href="{{ url_for('admin_remove_banner', user_id=profile_user.id) }}" class="btn btn-danger" onclick="return confirm('Удалить баннер?')">🗑️ Удалить баннер</a>
+                {% endif %}
+                <div style="margin-top:12px;">
+                    <h3 style="font-size:13px;">Бейджи:</h3>
+                    {% if 'fast' not in badges %}
+                    <a href="{{ url_for('admin_add_badge', username=profile_user.username, badge_type='fast') }}" class="btn btn-warning">+ Фастер</a>
+                    {% else %}
+                    <a href="{{ url_for('admin_remove_badge', username=profile_user.username, badge_type='fast') }}" class="btn btn-danger">- Фастер</a>
+                    {% endif %}
+                    {% if 'organizer' not in badges %}
+                    <a href="{{ url_for('admin_add_badge', username=profile_user.username, badge_type='organizer') }}" class="btn btn-warning">+ Организатор</a>
+                    {% else %}
+                    <a href="{{ url_for('admin_remove_badge', username=profile_user.username, badge_type='organizer') }}" class="btn btn-danger">- Организатор</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+            {% endif %}
         </div>
-        <div class="report-form" id="reportForm" style="display:none;">
-            <form method="POST" action="{{ url_for('report_user', username=profile_user.username) }}">
-                <textarea name="reason" placeholder="Опиши причину жалобы..."></textarea>
-                <button type="submit" class="btn btn-report" style="width:100%;">Отправить жалобу</button>
-            </form>
-        </div>
-        {% endif %}
 
         <h2 style="margin-top:32px; color:#fff; font-size:18px;">Публикации ({{ items|length }})</h2>
 
