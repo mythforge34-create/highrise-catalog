@@ -6,7 +6,6 @@ import cloudinary
 import cloudinary.uploader
 import os
 import re
-import time
 
 load_dotenv()
 
@@ -115,7 +114,7 @@ def home():
             if search:
                 query += ' AND (items.title LIKE ? OR items.description LIKE ? OR items.hashtags LIKE ?)'
                 params.extend([f'%{search}%', f'%{search}%', f'%{search}%'])
-            query += ' ORDER BY items.created_at DESC'
+            query += ' ORDER BY items.pinned DESC, items.created_at DESC'
             items = db.execute(query, params).fetchall()
     else:
         query = '''
@@ -134,9 +133,9 @@ def home():
             query += ' AND (items.title LIKE ? OR items.description LIKE ? OR items.hashtags LIKE ?)'
             params.extend([f'%{search}%', f'%{search}%', f'%{search}%'])
         if sort == 'popular' or sort == 'likes':
-            query += ' ORDER BY items.likes DESC'
+            query += ' ORDER BY items.pinned DESC, items.likes DESC'
         else:
-            query += ' ORDER BY items.created_at DESC'
+            query += ' ORDER BY items.pinned DESC, items.created_at DESC'
         items = db.execute(query, params).fetchall()
 
     db.close()
@@ -144,6 +143,10 @@ def home():
                            selected_categories=categories, selected_color=color,
                            search_query=search, selected_sort=sort,
                            admin_mode=is_admin(user), user_theme_color=get_theme_color(user))
+
+@app.route('/rules')
+def rules():
+    return render_template('rules.html')
 
 @app.route('/uploads/<filename>')
 def uploaded_file(filename):
@@ -194,7 +197,7 @@ def profile():
         flash('Сначала войди в аккаунт.', 'error')
         return redirect(url_for('login'))
     db = get_db()
-    my_items = db.execute('SELECT * FROM items WHERE user_id = ? ORDER BY created_at DESC', (user['id'],)).fetchall()
+    my_items = db.execute('SELECT * FROM items WHERE user_id = ? ORDER BY pinned DESC, created_at DESC', (user['id'],)).fetchall()
     favorites = db.execute('''
         SELECT items.* FROM items JOIN favorites ON items.id = favorites.item_id
         WHERE favorites.user_id = ? ORDER BY favorites.created_at DESC
@@ -321,7 +324,7 @@ def view_user(username):
     if not profile_user:
         flash('Пользователь не найден.', 'error')
         return redirect(url_for('home'))
-    items = db.execute('SELECT * FROM items WHERE user_id = ? ORDER BY created_at DESC', (profile_user['id'],)).fetchall()
+    items = db.execute('SELECT * FROM items WHERE user_id = ? ORDER BY pinned DESC, created_at DESC', (profile_user['id'],)).fetchall()
     badges = get_user_badges(db, profile_user['id'])
     is_following = False
     current_user = get_current_user()
@@ -388,6 +391,30 @@ def toggle_favorite(item_id):
         flash('Добавлено в избранное! ❤️', 'success')
     db.commit(); db.close()
     return redirect(url_for('view_item', item_id=item_id))
+
+@app.route('/pin_item/<int:item_id>')
+def pin_item(item_id):
+    user = get_current_user()
+    if not user or not is_admin(user):
+        flash('Доступ запрещён.', 'error')
+        return redirect(url_for('home'))
+    db = get_db()
+    db.execute('UPDATE items SET pinned = 1 WHERE id = ?', (item_id,))
+    db.commit(); db.close()
+    flash('Предмет закреплён 📌', 'success')
+    return redirect(request.referrer or url_for('home'))
+
+@app.route('/unpin_item/<int:item_id>')
+def unpin_item(item_id):
+    user = get_current_user()
+    if not user or not is_admin(user):
+        flash('Доступ запрещён.', 'error')
+        return redirect(url_for('home'))
+    db = get_db()
+    db.execute('UPDATE items SET pinned = 0 WHERE id = ?', (item_id,))
+    db.commit(); db.close()
+    flash('Предмет откреплён.', 'success')
+    return redirect(request.referrer or url_for('home'))
 
 @app.route('/report_item/<int:item_id>', methods=['POST'])
 def report_item(item_id):
@@ -542,7 +569,7 @@ def admin_add_badge(username, badge_type):
     if not user or not is_admin(user):
         flash('Доступ запрещён.', 'error')
         return redirect(url_for('home'))
-    if badge_type not in ('fast', 'organizer'):
+    if badge_type not in ('fast', 'organizer', 'blogger'):
         flash('Неверный тип бейджа.', 'error')
         return redirect(url_for('view_user', username=username))
     db = get_db()

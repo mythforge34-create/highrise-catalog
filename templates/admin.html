@@ -3,90 +3,164 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Админ-панель — HIGHRISE CATALOG</title>
+    <title>Добавить предмет — HIGHRISE CATALOG</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        :root { --accent-color: {{ user.theme_color or '#a855f7' }}; }
+        :root { --accent-color: {{ user_theme_color }}; }
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #0f0f0f; color: #e0e0e0; min-height: 100vh; }
-        .nav-bar { background-color: #1a1a1a; padding: 12px 24px; border-bottom: 1px solid #2a2a2a; }
-        .nav-content { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+        .nav-bar { background-color: #1a1a1a; padding: 12px 24px; border-bottom: 1px solid #2a2a2a; margin-bottom: 24px; }
+        .nav-content { max-width: 600px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
         .nav-logo { color: var(--accent-color); font-weight: 700; font-size: 18px; text-decoration: none; }
-        .btn { padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-size: 13px; font-weight: 500; text-decoration: none; display: inline-block; }
+        .btn { padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; font-size: 14px; font-weight: 500; text-decoration: none; display: inline-block; }
         .btn-secondary { background-color: #2a2a2a; color: #e0e0e0; }
-        .btn-danger { background-color: #ef4444; color: white; }
-        .btn-danger:hover { background-color: #dc2626; }
-        .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+        .btn-secondary:hover { background-color: #3a3a3a; }
+        .btn-primary { background-color: var(--accent-color); color: white; }
+        .btn-primary:hover { opacity: 0.9; }
+        .form-container { max-width: 600px; margin: 0 auto; padding: 0 24px 40px; }
         h1 { color: #fff; font-size: 28px; margin-bottom: 24px; }
-        .report-card { background-color: #1a1a1a; padding: 20px; border-radius: 12px; margin-bottom: 16px; border-left: 4px solid #ef4444; }
-        .report-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px; }
-        .report-type { font-size: 12px; padding: 4px 8px; border-radius: 4px; background-color: #3a1e1e; color: #f87171; }
-        .report-info { font-size: 14px; color: #888; margin-bottom: 8px; }
-        .report-reason { font-size: 14px; color: #ccc; margin-bottom: 12px; padding: 12px; background-color: #2a2a2a; border-radius: 8px; }
-        .report-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-        .report-image { width: 80px; height: 80px; border-radius: 8px; background-size: cover; background-position: center; margin-right: 12px; flex-shrink: 0; }
-        .report-content { display: flex; align-items: start; }
-        .empty-state { text-align: center; padding: 60px 20px; color: #888; }
+        .form-card { background-color: #1a1a1a; padding: 24px; border-radius: 12px; }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; font-size: 13px; color: #888; margin-bottom: 6px; }
+        .form-group input, .form-group textarea { width: 100%; padding: 10px 12px; background-color: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 8px; color: #e0e0e0; font-size: 14px; font-family: inherit; }
+        .form-group input:focus, .form-group textarea:focus { outline: none; border-color: var(--accent-color); }
+        .form-group textarea { min-height: 80px; resize: vertical; }
+        .photo-preview { width: 100%; aspect-ratio: 1; max-width: 300px; background-color: #2a2a2a; border-radius: 12px; background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; color: #555; font-size: 14px; margin-bottom: 8px; }
         .flash { padding: 12px; border-radius: 8px; margin-bottom: 20px; }
         .flash.success { background-color: #1e3a1e; color: #4ade80; }
         .flash.error { background-color: #3a1e1e; color: #f87171; }
+        .submit-btn { width: 100%; padding: 14px; font-size: 16px; margin-top: 8px; }
+        .chip-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+        .chip { padding: 8px 14px; background-color: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 20px; font-size: 13px; cursor: pointer; color: #e0e0e0; transition: all 0.2s; user-select: none; }
+        .chip:hover { border-color: var(--accent-color); }
+        .chip.selected { background-color: var(--accent-color); color: #fff; border-color: var(--accent-color); }
+        .color-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+        .color-dot { width: 36px; height: 36px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; position: relative; }
+        .color-dot:hover { transform: scale(1.1); }
+        .color-dot.selected { border-color: #fff; box-shadow: 0 0 0 3px var(--accent-color); }
+        .color-dot input { display: none; }
+        .custom-color-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+        .custom-color-row input[type="color"] { width: 40px; height: 36px; border: none; border-radius: 8px; cursor: pointer; background: none; }
+        .custom-color-row input[type="text"] { flex: 1; padding: 8px 12px; background-color: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 8px; color: #e0e0e0; font-size: 14px; }
     </style>
 </head>
 <body>
     <div class="nav-bar">
         <div class="nav-content">
             <a href="{{ url_for('home') }}" class="nav-logo">HIGHRISE CATALOG</a>
-            <a href="{{ url_for('home') }}" class="btn btn-secondary">На сайт</a>
+            <a href="{{ url_for('profile') }}" class="btn btn-secondary">Назад</a>
         </div>
     </div>
-
-    <div class="container">
+    <div class="form-container">
+        <h1>Новый предмет</h1>
         {% with messages = get_flashed_messages(with_categories=true) %}
-            {% for category, message in messages %}
-                <div class="flash {{ category }}">{{ message }}</div>
-            {% endfor %}
+            {% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}
         {% endwith %}
-
-        <h1>Админ-панель — Жалобы</h1>
-
-        {% if reports %}
-            {% for report in reports %}
-            <div class="report-card">
-                <div class="report-header">
-                    <div>
-                        <span class="report-type">{{ 'Предмет' if report.report_type == 'item' else 'Пользователь' }}</span>
-                        <span style="color:#888; font-size:13px; margin-left:12px;">{{ report.created_at }}</span>
-                    </div>
-                </div>
-                <div class="report-content">
-                    {% if report.item_image %}
-                    <div class="report-image" style="background-image:url('/uploads/{{ report.item_image }}')"></div>
-                    {% endif %}
-                    <div style="flex:1;">
-                        <div class="report-info">
-                            <strong>Жалоба от:</strong> {{ report.reporter_name }}<br>
-                            {% if report.item_title %}<strong>Предмет:</strong> {{ report.item_title }}<br>{% endif %}
-                            {% if report.reported_username %}<strong>Пользователь:</strong> {{ report.reported_username }}<br>{% endif %}
-                        </div>
-                        {% if report.reason %}<div class="report-reason">{{ report.reason }}</div>{% endif %}
-                        <div class="report-actions">
-                            {% if report.item_id %}
-                            <a href="{{ url_for('admin_delete_item', item_id=report.item_id) }}" class="btn btn-danger" onclick="return confirm('Удалить предмет?')">Удалить предмет</a>
-                            {% endif %}
-                            {% if report.user_id %}
-                            <a href="{{ url_for('admin_delete_user', user_id=report.user_id) }}" class="btn btn-danger" onclick="return confirm('Удалить пользователя и все его публикации?')">Удалить пользователя</a>
-                            {% endif %}
-                            <a href="{{ url_for('admin_delete_report', report_id=report.id) }}" class="btn btn-secondary">Удалить жалобу</a>
-                        </div>
-                    </div>
-                </div>
+        <form method="POST" action="{{ url_for('add_item') }}" enctype="multipart/form-data" class="form-card">
+            <div class="form-group">
+                <label>Фотография предмета *</label>
+                <div class="photo-preview" id="photoPreview">Нажми "Выбрать файл" ниже</div>
+                <input type="file" name="image" id="imageInput" accept="image/*" required>
             </div>
-            {% endfor %}
-        {% else %}
-            <div class="empty-state">
-                <div>✅</div>
-                <div>Жалоб нет</div>
+            <div class="form-group">
+                <label>Название *</label>
+                <input type="text" name="title" required placeholder="Например: Фиолетовое платье">
             </div>
-        {% endif %}
+            <div class="form-group">
+                <label>Категория * (нажми на нужную)</label>
+                <div class="chip-grid" id="categoryChips">
+                    <div class="chip" data-value="Аксессуары">Аксессуары</div>
+                    <div class="chip" data-value="Низ">Низ</div>
+                    <div class="chip" data-value="Глаза">Глаза</div>
+                    <div class="chip" data-value="Растительность на лице">Растительность на лице</div>
+                    <div class="chip" data-value="Верх и низ">Верх и низ</div>
+                    <div class="chip" data-value="Прически">Прически</div>
+                    <div class="chip" data-value="Рот">Рот</div>
+                    <div class="chip" data-value="Нос">Нос</div>
+                    <div class="chip" data-value="Губы">Губы</div>
+                    <div class="chip" data-value="Топ">Топ</div>
+                    <div class="chip" data-value="Мероприятия">🎉 Мероприятия</div>
+                </div>
+                <input type="hidden" name="category" id="categoryInput" required>
+            </div>
+            <div class="form-group">
+                <label>Цена</label>
+                <input type="text" name="price" placeholder="Например: 500 робуксов / Торг / Бесплатно">
+            </div>
+            <div class="form-group">
+                <label>Цвет (нажми на кружок или выбери свой)</label>
+                <div class="color-grid" id="colorGrid">
+                    <label class="color-dot" style="background:#ff4444" data-color="Красный"><input type="radio" name="color_pick" value="Красный"></label>
+                    <label class="color-dot" style="background:#ff9933" data-color="Оранжевый"><input type="radio" name="color_pick" value="Оранжевый"></label>
+                    <label class="color-dot" style="background:#ffdd33" data-color="Жёлтый"><input type="radio" name="color_pick" value="Жёлтый"></label>
+                    <label class="color-dot" style="background:#44cc44" data-color="Зелёный"><input type="radio" name="color_pick" value="Зелёный"></label>
+                    <label class="color-dot" style="background:#4488ff" data-color="Синий"><input type="radio" name="color_pick" value="Синий"></label>
+                    <label class="color-dot" style="background:#aa44ff" data-color="Фиолетовый"><input type="radio" name="color_pick" value="Фиолетовый"></label>
+                    <label class="color-dot" style="background:#ff44aa" data-color="Розовый"><input type="radio" name="color_pick" value="Розовый"></label>
+                    <label class="color-dot" style="background:#ffffff" data-color="Белый"><input type="radio" name="color_pick" value="Белый"></label>
+                    <label class="color-dot" style="background:#888888" data-color="Серый"><input type="radio" name="color_pick" value="Серый"></label>
+                    <label class="color-dot" style="background:#222222" data-color="Чёрный"><input type="radio" name="color_pick" value="Чёрный"></label>
+                    <label class="color-dot" style="background:linear-gradient(135deg,#ff44aa,#4488ff)" data-color="Разноцветный"><input type="radio" name="color_pick" value="Разноцветный"></label>
+                </div>
+                <div class="custom-color-row">
+                    <input type="color" id="customColorPicker" value="#a855f7">
+                    <input type="text" id="customColorName" placeholder="Или впиши название своего цвета">
+                </div>
+                <input type="hidden" name="color" id="colorInput">
+            </div>
+            <div class="form-group">
+                <label>Описание</label>
+                <textarea name="description" placeholder="Расскажи о предмете..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Хештеги</label>
+                <input type="text" name="hashtags" placeholder="Например: #highrise, #одежда">
+            </div>
+            <button type="submit" class="btn btn-primary submit-btn">Опубликовать</button>
+        </form>
     </div>
+    <script>
+        const imageInput = document.getElementById('imageInput');
+        const photoPreview = document.getElementById('photoPreview');
+        imageInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => { photoPreview.style.backgroundImage = `url(${event.target.result})`; photoPreview.textContent = ''; };
+                reader.readAsDataURL(file);
+            }
+        });
+        const categoryInput = document.getElementById('categoryInput');
+        document.querySelectorAll('#categoryChips .chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                document.querySelectorAll('#categoryChips .chip').forEach(c => c.classList.remove('selected'));
+                chip.classList.add('selected');
+                categoryInput.value = chip.dataset.value;
+            });
+        });
+        const colorInput = document.getElementById('colorInput');
+        const customColorName = document.getElementById('customColorName');
+        const customColorPicker = document.getElementById('customColorPicker');
+        document.querySelectorAll('#colorGrid .color-dot').forEach(dot => {
+            dot.addEventListener('click', () => {
+                document.querySelectorAll('#colorGrid .color-dot').forEach(d => d.classList.remove('selected'));
+                dot.classList.add('selected');
+                colorInput.value = dot.dataset.color;
+                customColorName.value = '';
+            });
+        });
+        customColorName.addEventListener('input', () => {
+            if (customColorName.value.trim()) {
+                document.querySelectorAll('#colorGrid .color-dot').forEach(d => d.classList.remove('selected'));
+                colorInput.value = customColorName.value.trim();
+            }
+        });
+        customColorPicker.addEventListener('input', () => {
+            document.querySelectorAll('#colorGrid .color-dot').forEach(d => d.classList.remove('selected'));
+            customColorName.value = customColorPicker.value;
+            colorInput.value = customColorPicker.value;
+        });
+        const savedColor = localStorage.getItem('siteColor');
+        if (savedColor) document.documentElement.style.setProperty('--accent-color', savedColor);
+    </script>
 </body>
 </html>

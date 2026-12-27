@@ -37,17 +37,22 @@
         .badge { padding: 4px 12px; border-radius: 16px; font-size: 12px; font-weight: 600; }
         .badge-fast { background-color: #10b981; color: white; }
         .badge-organizer { background-color: #f59e0b; color: white; }
+        .badge-blogger { background-color: #ec4899; color: white; }
         .stats { display: flex; gap: 24px; justify-content: center; margin-top: 12px; font-size: 13px; color: #888; }
         .stats span { color: #e0e0e0; font-weight: 600; }
         .action-buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
-        .items-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-top: 32px; }
-        .item-card { background-color: #1a1a1a; border-radius: 12px; overflow: hidden; text-decoration: none; display: block; }
+        .items-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; margin-top: 32px; }
+        .item-card { background-color: #1a1a1a; border-radius: 12px; overflow: hidden; text-decoration: none; display: block; position: relative; }
+        .item-card.pinned { border: 2px solid #f59e0b; }
         .item-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(168, 85, 247, 0.2); transition: all 0.2s; }
         .item-image { width: 100%; aspect-ratio: 1; background-color: #2a2a2a; background-size: cover; background-position: center; }
         .item-info { padding: 12px; }
         .item-title { font-size: 14px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .item-price { font-size: 13px; font-weight: 700; color: var(--accent-color); margin-top: 4px; }
         .item-stats { display: flex; justify-content: space-between; font-size: 12px; color: #888; margin-top: 6px; }
+        .pin-badge-card { position: absolute; top: 8px; left: 8px; background: #f59e0b; color: #000; padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; z-index: 5; }
+        .pin-btn { position: absolute; top: 8px; right: 8px; background: #f59e0b; color: #000; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; z-index: 6; }
+        .pin-btn:hover { background: #d97706; }
         .empty-state { text-align: center; padding: 60px 20px; color: #888; }
         .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
         .flash { padding: 12px; border-radius: 8px; margin-bottom: 20px; }
@@ -67,62 +72,40 @@
             <a href="{{ url_for('home') }}" class="nav-logo">HIGHRISE CATALOG</a>
             <div style="display:flex; gap:12px;">
                 <a href="{{ url_for('home') }}" class="btn btn-secondary">На главную</a>
-                {% if user %}
-                <a href="{{ url_for('profile') }}" class="btn btn-secondary">👤 Мой профиль</a>
-                {% endif %}
+                {% if user %}<a href="{{ url_for('profile') }}" class="btn btn-secondary">👤 Мой профиль</a>{% endif %}
             </div>
         </div>
     </div>
-
     <div class="container">
         {% with messages = get_flashed_messages(with_categories=true) %}
-            {% for category, message in messages %}
-                <div class="flash {{ category }}">{{ message }}</div>
-            {% endfor %}
+            {% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}
         {% endwith %}
-
         <div class="banner" style="{% if profile_user.banner %}background-image:url('{{ profile_user.banner }}');{% endif %}">
-            {% if profile_user.is_admin == 1 or profile_user.username in ['Star_Weaver'] %}
-            <div class="admin-badge-corner">🛡️ админ</div>
-            {% endif %}
-
+            {% if profile_user.is_admin == 1 or profile_user.username in ['Star_Weaver'] %}<div class="admin-badge-corner">🛡️ админ</div>{% endif %}
             {% if admin_mode %}
             <div class="banner-admin-actions">
-                {% if profile_user.banner %}
-                <a href="{{ url_for('admin_remove_banner', user_id=profile_user.id) }}" class="btn btn-danger" style="font-size:12px; padding:6px 12px;" onclick="return confirm('Удалить баннер?')">🗑️ Баннер</a>
-                {% endif %}
+                {% if profile_user.banner %}<a href="{{ url_for('admin_remove_banner', user_id=profile_user.id) }}" class="btn btn-danger" style="font-size:12px; padding:6px 12px;" onclick="return confirm('Удалить баннер?')">🗑️ Баннер</a>{% endif %}
             </div>
             {% endif %}
         </div>
-
         <div class="avatar-wrapper">
             <div class="avatar" style="{% if profile_user.avatar %}background-image:url('{{ profile_user.avatar }}');{% endif %}"></div>
         </div>
-
         <div class="profile-info">
             <div class="profile-name">{{ profile_user.name or profile_user.username }}</div>
             <div class="profile-username">@{{ profile_user.username }}</div>
-
             <div class="badges">
                 {% if 'fast' in badges %}<span class="badge badge-fast">🏃 Фастер</span>{% endif %}
                 {% if 'organizer' in badges %}<span class="badge badge-organizer">🎉 Организатор</span>{% endif %}
+                {% if 'blogger' in badges %}<span class="badge badge-blogger">📹 ХР Блогер</span>{% endif %}
             </div>
-
-            {% if profile_user.highrise_nick %}
-                <div class="profile-contact">Highrise: @{{ profile_user.highrise_nick }}</div>
-            {% endif %}
-            {% if profile_user.bio %}
-                <div class="profile-bio">{{ profile_user.bio }}</div>
-            {% endif %}
-            {% if profile_user.contact_visible and profile_user.contact_type and profile_user.contact_value %}
-                <div class="profile-contact">📩 {{ profile_user.contact_type }}: {{ profile_user.contact_value }}</div>
-            {% endif %}
-
+            {% if profile_user.highrise_nick %}<div class="profile-contact">Highrise: @{{ profile_user.highrise_nick }}</div>{% endif %}
+            {% if profile_user.bio %}<div class="profile-bio">{{ profile_user.bio }}</div>{% endif %}
+            {% if profile_user.contact_visible and profile_user.contact_type and profile_user.contact_value %}<div class="profile-contact">📩 {{ profile_user.contact_type }}: {{ profile_user.contact_value }}</div>{% endif %}
             <div class="stats">
                 <div>Подписчики: <span>{{ followers_count }}</span></div>
                 <div>Подписки: <span>{{ following_count }}</span></div>
             </div>
-
             {% if user and user.id != profile_user.id %}
             <div class="action-buttons">
                 {% if is_following %}
@@ -138,67 +121,49 @@
                     <button type="submit" class="btn btn-report" style="width:100%;">Отправить жалобу</button>
                 </form>
             </div>
-
             {% if admin_mode %}
             <div class="admin-panel">
                 <h3>🛡️ Админ-действия</h3>
-                {% if profile_user.avatar %}
-                <a href="{{ url_for('admin_remove_avatar', user_id=profile_user.id) }}" class="btn btn-danger" onclick="return confirm('Удалить аватарку?')">🗑️ Удалить аватарку</a>
-                {% endif %}
-                {% if profile_user.banner %}
-                <a href="{{ url_for('admin_remove_banner', user_id=profile_user.id) }}" class="btn btn-danger" onclick="return confirm('Удалить баннер?')">🗑️ Удалить баннер</a>
-                {% endif %}
+                {% if profile_user.avatar %}<a href="{{ url_for('admin_remove_avatar', user_id=profile_user.id) }}" class="btn btn-danger" onclick="return confirm('Удалить аватарку?')">🗑️ Удалить аватарку</a>{% endif %}
+                {% if profile_user.banner %}<a href="{{ url_for('admin_remove_banner', user_id=profile_user.id) }}" class="btn btn-danger" onclick="return confirm('Удалить баннер?')">🗑️ Удалить баннер</a>{% endif %}
                 <div style="margin-top:12px;">
                     <h3 style="font-size:13px;">Бейджи:</h3>
-                    {% if 'fast' not in badges %}
-                    <a href="{{ url_for('admin_add_badge', username=profile_user.username, badge_type='fast') }}" class="btn btn-warning">+ Фастер</a>
-                    {% else %}
-                    <a href="{{ url_for('admin_remove_badge', username=profile_user.username, badge_type='fast') }}" class="btn btn-danger">- Фастер</a>
-                    {% endif %}
-                    {% if 'organizer' not in badges %}
-                    <a href="{{ url_for('admin_add_badge', username=profile_user.username, badge_type='organizer') }}" class="btn btn-warning">+ Организатор</a>
-                    {% else %}
-                    <a href="{{ url_for('admin_remove_badge', username=profile_user.username, badge_type='organizer') }}" class="btn btn-danger">- Организатор</a>
-                    {% endif %}
+                    {% if 'fast' not in badges %}<a href="{{ url_for('admin_add_badge', username=profile_user.username, badge_type='fast') }}" class="btn btn-warning">+ Фастер</a>{% else %}<a href="{{ url_for('admin_remove_badge', username=profile_user.username, badge_type='fast') }}" class="btn btn-danger">- Фастер</a>{% endif %}
+                    {% if 'organizer' not in badges %}<a href="{{ url_for('admin_add_badge', username=profile_user.username, badge_type='organizer') }}" class="btn btn-warning">+ Организатор</a>{% else %}<a href="{{ url_for('admin_remove_badge', username=profile_user.username, badge_type='organizer') }}" class="btn btn-danger">- Организатор</a>{% endif %}
+                    {% if 'blogger' not in badges %}<a href="{{ url_for('admin_add_badge', username=profile_user.username, badge_type='blogger') }}" class="btn btn-warning">+ ХР Блогер</a>{% else %}<a href="{{ url_for('admin_remove_badge', username=profile_user.username, badge_type='blogger') }}" class="btn btn-danger">- ХР Блогер</a>{% endif %}
                 </div>
             </div>
             {% endif %}
             {% endif %}
         </div>
-
         <h2 style="margin-top:32px; color:#fff; font-size:18px;">Публикации ({{ items|length }})</h2>
-
         {% if items %}
             <div class="items-grid">
                 {% for item in items %}
-                <a href="{{ url_for('view_item', item_id=item.id) }}" class="item-card">
+                <a href="{{ url_for('view_item', item_id=item.id) }}" class="item-card {% if item.pinned %}pinned{% endif %}">
+                    {% if item.pinned %}<div class="pin-badge-card">📌 Закреп</div>{% endif %}
+                    {% if admin_mode %}
+                        {% if item.pinned %}
+                        <a href="{{ url_for('unpin_item', item_id=item.id) }}" class="pin-btn" onclick="event.preventDefault(); if(confirm('Открепить?')) location.href=this.href">📌</a>
+                        {% else %}
+                        <a href="{{ url_for('pin_item', item_id=item.id) }}" class="pin-btn" onclick="event.preventDefault(); if(confirm('Закрепить?')) location.href=this.href">📍</a>
+                        {% endif %}
+                    {% endif %}
                     <div class="item-image" style="background-image:url('{{ item.image }}')"></div>
                     <div class="item-info">
                         <div class="item-title">{{ item.title }}</div>
-                        {% if item.price %}
-                            <div class="item-price">💰 {{ item.price }}</div>
-                        {% endif %}
-                        <div class="item-stats">
-                            <span>👁️ {{ item.views }}</span>
-                            <span>❤️ {{ item.likes }}</span>
-                        </div>
+                        {% if item.price %}<div class="item-price">💰 {{ item.price }}</div>{% endif %}
+                        <div class="item-stats"><span>👁️ {{ item.views }}</span><span>❤️ {{ item.likes }}</span></div>
                     </div>
                 </a>
                 {% endfor %}
             </div>
         {% else %}
-            <div class="empty-state">
-                <div class="icon">📦</div>
-                <div>У пользователя пока нет публикаций</div>
-            </div>
+            <div class="empty-state"><div class="icon">📦</div><div>У пользователя пока нет публикаций</div></div>
         {% endif %}
     </div>
-
     <script>
-        function toggleReportForm() {
-            const form = document.getElementById('reportForm');
-            if (form) form.style.display = form.style.display === 'none' ? 'block' : 'none';
-        }
+        function toggleReportForm() { const form = document.getElementById('reportForm'); if (form) form.style.display = form.style.display === 'none' ? 'block' : 'none'; }
         const savedColor = localStorage.getItem('siteColor');
         if (savedColor) document.documentElement.style.setProperty('--accent-color', savedColor);
     </script>

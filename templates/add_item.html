@@ -29,66 +29,95 @@
         .flash.success { background-color: #1e3a1e; color: #4ade80; }
         .flash.error { background-color: #3a1e1e; color: #f87171; }
         .submit-btn { width: 100%; padding: 14px; font-size: 16px; margin-top: 8px; }
+        .chip-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+        .chip { padding: 8px 14px; background-color: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 20px; font-size: 13px; cursor: pointer; color: #e0e0e0; transition: all 0.2s; user-select: none; }
+        .chip:hover { border-color: var(--accent-color); }
+        .chip.selected { background-color: var(--accent-color); color: #fff; border-color: var(--accent-color); }
+        .color-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+        .color-dot { width: 36px; height: 36px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; position: relative; }
+        .color-dot:hover { transform: scale(1.1); }
+        .color-dot.selected { border-color: #fff; box-shadow: 0 0 0 3px var(--accent-color); }
+        .color-dot input { display: none; }
+        .custom-color-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+        .custom-color-row input[type="color"] { width: 40px; height: 36px; border: none; border-radius: 8px; cursor: pointer; background: none; }
+        .custom-color-row input[type="text"] { flex: 1; padding: 8px 12px; background-color: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 8px; color: #e0e0e0; font-size: 14px; }
     </style>
 </head>
 <body>
     <div class="nav-bar">
         <div class="nav-content">
             <a href="{{ url_for('home') }}" class="nav-logo">HIGHRISE CATALOG</a>
-            <a href="{{ url_for('home') }}" class="btn btn-secondary">Назад</a>
+            <a href="{{ url_for('profile') }}" class="btn btn-secondary">Назад</a>
         </div>
     </div>
-
     <div class="form-container">
         <h1>Новый предмет</h1>
-
         {% with messages = get_flashed_messages(with_categories=true) %}
-            {% for category, message in messages %}
-                <div class="flash {{ category }}">{{ message }}</div>
-            {% endfor %}
+            {% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}
         {% endwith %}
-
         <form method="POST" action="{{ url_for('add_item') }}" enctype="multipart/form-data" class="form-card">
             <div class="form-group">
                 <label>Фотография предмета *</label>
                 <div class="photo-preview" id="photoPreview">Нажми "Выбрать файл" ниже</div>
                 <input type="file" name="image" id="imageInput" accept="image/*" required>
             </div>
-
             <div class="form-group">
                 <label>Название *</label>
                 <input type="text" name="title" required placeholder="Например: Фиолетовое платье">
             </div>
-
+            <div class="form-group">
+                <label>Категория * (нажми на нужную)</label>
+                <div class="chip-grid" id="categoryChips">
+                    <div class="chip" data-value="Аксессуары">Аксессуары</div>
+                    <div class="chip" data-value="Низ">Низ</div>
+                    <div class="chip" data-value="Глаза">Глаза</div>
+                    <div class="chip" data-value="Растительность на лице">Растительность на лице</div>
+                    <div class="chip" data-value="Верх и низ">Верх и низ</div>
+                    <div class="chip" data-value="Прически">Прически</div>
+                    <div class="chip" data-value="Рот">Рот</div>
+                    <div class="chip" data-value="Нос">Нос</div>
+                    <div class="chip" data-value="Губы">Губы</div>
+                    <div class="chip" data-value="Топ">Топ</div>
+                    <div class="chip" data-value="Мероприятия">🎉 Мероприятия</div>
+                </div>
+                <input type="hidden" name="category" id="categoryInput" required>
+            </div>
             <div class="form-group">
                 <label>Цена</label>
                 <input type="text" name="price" placeholder="Например: 500 робуксов / Торг / Бесплатно">
             </div>
-
+            <div class="form-group">
+                <label>Цвет (нажми на кружок или выбери свой)</label>
+                <div class="color-grid" id="colorGrid">
+                    <label class="color-dot" style="background:#ff4444" data-color="Красный"><input type="radio" name="color_pick" value="Красный"></label>
+                    <label class="color-dot" style="background:#ff9933" data-color="Оранжевый"><input type="radio" name="color_pick" value="Оранжевый"></label>
+                    <label class="color-dot" style="background:#ffdd33" data-color="Жёлтый"><input type="radio" name="color_pick" value="Жёлтый"></label>
+                    <label class="color-dot" style="background:#44cc44" data-color="Зелёный"><input type="radio" name="color_pick" value="Зелёный"></label>
+                    <label class="color-dot" style="background:#4488ff" data-color="Синий"><input type="radio" name="color_pick" value="Синий"></label>
+                    <label class="color-dot" style="background:#aa44ff" data-color="Фиолетовый"><input type="radio" name="color_pick" value="Фиолетовый"></label>
+                    <label class="color-dot" style="background:#ff44aa" data-color="Розовый"><input type="radio" name="color_pick" value="Розовый"></label>
+                    <label class="color-dot" style="background:#ffffff" data-color="Белый"><input type="radio" name="color_pick" value="Белый"></label>
+                    <label class="color-dot" style="background:#888888" data-color="Серый"><input type="radio" name="color_pick" value="Серый"></label>
+                    <label class="color-dot" style="background:#222222" data-color="Чёрный"><input type="radio" name="color_pick" value="Чёрный"></label>
+                    <label class="color-dot" style="background:linear-gradient(135deg,#ff44aa,#4488ff)" data-color="Разноцветный"><input type="radio" name="color_pick" value="Разноцветный"></label>
+                </div>
+                <div class="custom-color-row">
+                    <input type="color" id="customColorPicker" value="#a855f7">
+                    <input type="text" id="customColorName" placeholder="Или впиши название своего цвета">
+                </div>
+                <input type="hidden" name="color" id="colorInput">
+            </div>
             <div class="form-group">
                 <label>Описание</label>
                 <textarea name="description" placeholder="Расскажи о предмете..."></textarea>
             </div>
-
-            <div class="form-group">
-                <label>Категория</label>
-                <input type="text" name="category" placeholder="Например: Одежда">
-            </div>
-
-            <div class="form-group">
-                <label>Цвет</label>
-                <input type="text" name="color" placeholder="Например: Фиолетовый">
-            </div>
-
             <div class="form-group">
                 <label>Хештеги</label>
                 <input type="text" name="hashtags" placeholder="Например: #highrise, #одежда">
             </div>
-
             <button type="submit" class="btn btn-primary submit-btn">Опубликовать</button>
         </form>
     </div>
-
     <script>
         const imageInput = document.getElementById('imageInput');
         const photoPreview = document.getElementById('photoPreview');
@@ -96,12 +125,39 @@
             const file = e.target.files[0];
             if (file) {
                 const reader = new FileReader();
-                reader.onload = (event) => {
-                    photoPreview.style.backgroundImage = `url(${event.target.result})`;
-                    photoPreview.textContent = '';
-                };
+                reader.onload = (event) => { photoPreview.style.backgroundImage = `url(${event.target.result})`; photoPreview.textContent = ''; };
                 reader.readAsDataURL(file);
             }
+        });
+        const categoryInput = document.getElementById('categoryInput');
+        document.querySelectorAll('#categoryChips .chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                document.querySelectorAll('#categoryChips .chip').forEach(c => c.classList.remove('selected'));
+                chip.classList.add('selected');
+                categoryInput.value = chip.dataset.value;
+            });
+        });
+        const colorInput = document.getElementById('colorInput');
+        const customColorName = document.getElementById('customColorName');
+        const customColorPicker = document.getElementById('customColorPicker');
+        document.querySelectorAll('#colorGrid .color-dot').forEach(dot => {
+            dot.addEventListener('click', () => {
+                document.querySelectorAll('#colorGrid .color-dot').forEach(d => d.classList.remove('selected'));
+                dot.classList.add('selected');
+                colorInput.value = dot.dataset.color;
+                customColorName.value = '';
+            });
+        });
+        customColorName.addEventListener('input', () => {
+            if (customColorName.value.trim()) {
+                document.querySelectorAll('#colorGrid .color-dot').forEach(d => d.classList.remove('selected'));
+                colorInput.value = customColorName.value.trim();
+            }
+        });
+        customColorPicker.addEventListener('input', () => {
+            document.querySelectorAll('#colorGrid .color-dot').forEach(d => d.classList.remove('selected'));
+            customColorName.value = customColorPicker.value;
+            colorInput.value = customColorPicker.value;
         });
         const savedColor = localStorage.getItem('siteColor');
         if (savedColor) document.documentElement.style.setProperty('--accent-color', savedColor);
