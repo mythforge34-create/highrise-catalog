@@ -9,7 +9,7 @@ import re
 
 load_dotenv()
 
-ADMIN_USERNAMES = ['Star_Weaver']
+ADMIN_USERNAMES = ['Star_Weaver', 'I_STAR', 'Iskalatorva', 'MofiMaff']
 
 app = Flask(__name__)
 app.secret_key = 'highrise_catalog_secret_key_2024'
