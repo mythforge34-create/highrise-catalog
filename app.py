@@ -85,6 +85,7 @@ def home():
     db = get_db()
     categories = request.args.getlist('category')
     color = request.args.get('color', '')
+    for_threads = request.args.get('for_threads', '')
     search = request.args.get('search', '')
     sort = request.args.get('sort', 'new')
 
@@ -111,6 +112,8 @@ def home():
             if color:
                 query += ' AND items.color = ?'
                 params.append(color)
+            if for_threads:
+                query += ' AND items.for_threads = 1'
             if search:
                 query += ' AND (items.title LIKE ? OR items.description LIKE ? OR items.hashtags LIKE ?)'
                 params.extend([f'%{search}%', f'%{search}%', f'%{search}%'])
@@ -129,6 +132,8 @@ def home():
         if color:
             query += ' AND items.color = ?'
             params.append(color)
+        if for_threads:
+            query += ' AND items.for_threads = 1'
         if search:
             query += ' AND (items.title LIKE ? OR items.description LIKE ? OR items.hashtags LIKE ?)'
             params.extend([f'%{search}%', f'%{search}%', f'%{search}%'])
@@ -141,6 +146,7 @@ def home():
     db.close()
     return render_template('index.html', user=user, items=items,
                            selected_categories=categories, selected_color=color,
+                           selected_for_threads=for_threads,
                            search_query=search, selected_sort=sort,
                            admin_mode=is_admin(user), user_theme_color=get_theme_color(user))
 
@@ -278,6 +284,7 @@ def add_item():
         color = request.form.get('color', '').strip()
         hashtags = request.form.get('hashtags', '').strip()
         price = request.form.get('price', '').strip()
+        for_threads = 1 if request.form.get('for_threads') else 0
 
         if not title:
             flash('Введи название предмета.', 'error')
@@ -300,9 +307,9 @@ def add_item():
         image_url = upload_to_cloudinary(file, 'highrise/items')
 
         db = get_db()
-        db.execute('''INSERT INTO items (user_id, title, description, category, color, hashtags, image, price)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
-            (user['id'], title, description, category, color, hashtags, image_url, price))
+        db.execute('''INSERT INTO items (user_id, title, description, category, color, hashtags, image, price, for_threads)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+            (user['id'], title, description, category, color, hashtags, image_url, price, for_threads))
         db.commit(); db.close()
         flash('Предмет опубликован!', 'success')
         return redirect(url_for('home'))
@@ -337,6 +344,7 @@ def edit_item(item_id):
         color = request.form.get('color', '').strip()
         hashtags = request.form.get('hashtags', '').strip()
         price = request.form.get('price', '').strip()
+        for_threads = 1 if request.form.get('for_threads') else 0
 
         if not title:
             flash('Введи название.', 'error')
@@ -355,8 +363,8 @@ def edit_item(item_id):
                 return redirect(url_for('edit_item', item_id=item_id))
 
         db.execute('''UPDATE items SET title=?, description=?, category=?, color=?,
-            hashtags=?, image=?, price=? WHERE id=?''',
-            (title, description, category, color, hashtags, new_image_url, price, item_id))
+            hashtags=?, image=?, price=?, for_threads=? WHERE id=?''',
+            (title, description, category, color, hashtags, new_image_url, price, for_threads, item_id))
         db.commit(); db.close()
         flash('Предмет обновлён!', 'success')
         return redirect(url_for('view_item', item_id=item_id))

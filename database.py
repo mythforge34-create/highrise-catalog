@@ -62,7 +62,8 @@ def init_db():
             id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL, title TEXT NOT NULL,
             description TEXT DEFAULT '', category TEXT DEFAULT '', color TEXT DEFAULT '',
             hashtags TEXT DEFAULT '', image TEXT NOT NULL, likes INTEGER DEFAULT 0,
-            views INTEGER DEFAULT 0, price TEXT DEFAULT '', pinned INTEGER DEFAULT 0,
+            views INTEGER DEFAULT 0, price TEXT DEFAULT '', for_threads INTEGER DEFAULT 0,
+            pinned INTEGER DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (user_id) REFERENCES users (id))''')
         conn.execute('''CREATE TABLE IF NOT EXISTS favorites (
@@ -100,7 +101,8 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, title TEXT NOT NULL,
             description TEXT DEFAULT '', category TEXT DEFAULT '', color TEXT DEFAULT '',
             hashtags TEXT DEFAULT '', image TEXT NOT NULL, likes INTEGER DEFAULT 0,
-            views INTEGER DEFAULT 0, price TEXT DEFAULT '', pinned INTEGER DEFAULT 0,
+            views INTEGER DEFAULT 0, price TEXT DEFAULT '', for_threads INTEGER DEFAULT 0,
+            pinned INTEGER DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (user_id) REFERENCES users (id))''')
         conn.execute('''CREATE TABLE IF NOT EXISTS favorites (
@@ -136,7 +138,8 @@ def init_db():
 def ensure_columns():
     conn = get_db()
     if USE_POSTGRES:
-        for col, typ in [('views', 'INTEGER DEFAULT 0'), ('price', "TEXT DEFAULT ''"), ('pinned', 'INTEGER DEFAULT 0')]:
+        for col, typ in [('views', 'INTEGER DEFAULT 0'), ('price', "TEXT DEFAULT ''"), 
+                         ('for_threads', 'INTEGER DEFAULT 0'), ('pinned', 'INTEGER DEFAULT 0')]:
             conn.execute(f"ALTER TABLE items ADD COLUMN IF NOT EXISTS {col} {typ}")
         conn.execute('''CREATE TABLE IF NOT EXISTS subscriptions (
             id SERIAL PRIMARY KEY, follower_id INTEGER NOT NULL, following_id INTEGER NOT NULL,
@@ -156,6 +159,8 @@ def ensure_columns():
             conn.execute("ALTER TABLE items ADD COLUMN views INTEGER DEFAULT 0")
         if 'price' not in existing:
             conn.execute("ALTER TABLE items ADD COLUMN price TEXT DEFAULT ''")
+        if 'for_threads' not in existing:
+            conn.execute("ALTER TABLE items ADD COLUMN for_threads INTEGER DEFAULT 0")
         if 'pinned' not in existing:
             conn.execute("ALTER TABLE items ADD COLUMN pinned INTEGER DEFAULT 0")
         conn.execute('''CREATE TABLE IF NOT EXISTS subscriptions (

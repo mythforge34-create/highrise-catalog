@@ -3,14 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ item.title }} — HIGHRISE CATALOG</title>
+    <title>{{ item.title }} — Highrise Finder</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         :root { --accent-color: {{ user_theme_color }}; }
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #0f0f0f; color: #e0e0e0; min-height: 100vh; }
-        .snowflakes { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: hidden; }
-        .snowflake { position: absolute; top: -10px; color: #fff; font-size: 1em; opacity: 0.8; animation: fall linear infinite; text-shadow: 0 0 5px rgba(255,255,255,0.5); }
-        @keyframes fall { 0% { transform: translateY(-10vh) translateX(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(110vh) translateX(100px) rotate(360deg); opacity: 0.3; } }
         .nav-bar { background-color: #1a1a1a; padding: 12px 24px; border-bottom: 1px solid #2a2a2a; position: relative; z-index: 1; }
         .nav-content { max-width: 900px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
         .nav-logo { color: var(--accent-color); font-weight: 700; font-size: 18px; text-decoration: none; }
@@ -28,6 +25,7 @@
         .item-details { display: flex; flex-direction: column; gap: 16px; }
         .item-title { font-size: 28px; font-weight: 700; color: #fff; }
         .item-price-big { font-size: 22px; font-weight: 700; color: var(--accent-color); }
+        .threads-tag { display: inline-block; background: #10b981; color: #fff; padding: 4px 10px; border-radius: 12px; font-size: 13px; font-weight: 600; margin-top: 8px; }
         .item-meta { display: flex; flex-direction: column; gap: 12px; }
         .meta-row { display: flex; gap: 12px; font-size: 14px; }
         .meta-label { color: #888; min-width: 100px; }
@@ -52,11 +50,10 @@
     </style>
 </head>
 <body>
-    <div class="snowflakes" id="snowflakes"></div>
     <div class="nav-bar">
         <div class="nav-content">
-            <a href="{{ url_for('home') }}" class="nav-logo">HIGHRISE CATALOG</a>
-            <div class="nav-links" style="display:flex; gap:12px;">
+            <a href="{{ url_for('home') }}" class="nav-logo">HIGHRISE FINDER</a>
+            <div style="display:flex; gap:12px;">
                 <a href="{{ url_for('home') }}" class="btn btn-secondary">Назад</a>
                 {% if user %}<a href="{{ url_for('profile') }}" class="btn btn-secondary">👤 Профиль</a>{% endif %}
             </div>
@@ -71,6 +68,7 @@
             <div class="item-details">
                 <h1 class="item-title">{{ item.title }}</h1>
                 {% if item.price %}<div class="item-price-big">💰 {{ item.price }}</div>{% endif %}
+                {% if item.for_threads %}<div class="threads-tag">🧵 Обменивается на нити</div>{% endif %}
                 <div class="item-meta">
                     <div class="meta-row"><span class="meta-label">Категория:</span><span class="meta-value">{{ item.category or 'Не указана' }}</span></div>
                     <div class="meta-row"><span class="meta-label">Цвет:</span><span class="meta-value">{{ item.color or 'Не указан' }}</span></div>
@@ -83,6 +81,7 @@
                             {% if is_favorite %}❤️ В избранном{% else %}🤍 В избранное{% endif %}
                         </a>
                         {% if user.id == item.user_id or admin_mode %}
+                            <a href="{{ url_for('edit_item', item_id=item.id) }}" class="btn btn-secondary">✏️ Редактировать</a>
                             <a href="{{ url_for('delete_item', item_id=item.id) }}" class="btn btn-delete" onclick="return confirm('Удалить это объявление?')">🗑️ Удалить</a>
                         {% else %}
                             <button class="btn btn-report" onclick="toggleReportForm()">🚩 Пожаловаться</button>
@@ -126,19 +125,6 @@
         function toggleReportForm() { const form = document.getElementById('reportForm'); if (form) form.style.display = form.style.display === 'none' ? 'block' : 'none'; }
         const savedColor = localStorage.getItem('siteColor');
         if (savedColor) document.documentElement.style.setProperty('--accent-color', savedColor);
-        const snowContainer = document.getElementById('snowflakes');
-        const snowChars = ['❄', '❅', '❆', '✻', '✼'];
-        for (let i = 0; i < 20; i++) {
-            const flake = document.createElement('div');
-            flake.className = 'snowflake';
-            flake.textContent = snowChars[Math.floor(Math.random() * snowChars.length)];
-            flake.style.left = Math.random() * 100 + '%';
-            flake.style.fontSize = (Math.random() * 15 + 8) + 'px';
-            flake.style.opacity = Math.random() * 0.6 + 0.2;
-            flake.style.animationDuration = (Math.random() * 8 + 6) + 's';
-            flake.style.animationDelay = (Math.random() * 10) + 's';
-            snowContainer.appendChild(flake);
-        }
     </script>
 </body>
 </html>

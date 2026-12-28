@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Мой профиль — HIGHRISE CATALOG</title>
+    <title>Мой профиль — Highrise Finder</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         :root { --accent-color: {{ user_theme_color }}; }
@@ -76,7 +76,7 @@
 <body>
     <div class="nav-bar">
         <div class="nav-content">
-            <a href="{{ url_for('home') }}" class="nav-logo">HIGHRISE CATALOG</a>
+            <a href="{{ url_for('home') }}" class="nav-logo">HIGHRISE FINDER</a>
             <div style="display:flex; gap:12px;">
                 <a href="{{ url_for('home') }}" class="btn btn-secondary">На главную</a>
                 <a href="{{ url_for('logout') }}" class="btn btn-secondary">Выйти</a>

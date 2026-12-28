@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ profile_user.username }} — HIGHRISE CATALOG</title>
+    <title>{{ profile_user.username }} — Highrise Finder</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         :root { --accent-color: {{ user_theme_color }}; }
@@ -51,6 +51,7 @@
         .item-price { font-size: 13px; font-weight: 700; color: var(--accent-color); margin-top: 4px; }
         .item-stats { display: flex; justify-content: space-between; font-size: 12px; color: #888; margin-top: 6px; }
         .pin-badge-card { position: absolute; top: 8px; left: 8px; background: #f59e0b; color: #000; padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; z-index: 5; }
+        .threads-badge-card { position: absolute; top: 8px; right: 8px; background: #10b981; color: #fff; padding: 3px 6px; border-radius: 6px; font-size: 10px; font-weight: 700; z-index: 5; }
         .pin-btn { position: absolute; top: 8px; right: 8px; background: #f59e0b; color: #000; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; z-index: 6; }
         .pin-btn:hover { background: #d97706; }
         .empty-state { text-align: center; padding: 60px 20px; color: #888; }
@@ -75,7 +76,7 @@
 <body>
     <div class="nav-bar">
         <div class="nav-content">
-            <a href="{{ url_for('home') }}" class="nav-logo">HIGHRISE CATALOG</a>
+            <a href="{{ url_for('home') }}" class="nav-logo">HIGHRISE FINDER</a>
             <div style="display:flex; gap:12px;">
                 <a href="{{ url_for('home') }}" class="btn btn-secondary">На главную</a>
                 {% if user %}<a href="{{ url_for('profile') }}" class="btn btn-secondary">👤 Мой профиль</a>{% endif %}
@@ -151,6 +152,7 @@
                 {% for item in items %}
                 <a href="{{ url_for('view_item', item_id=item.id) }}" class="item-card {% if item.pinned %}pinned{% endif %}">
                     {% if item.pinned %}<div class="pin-badge-card">📌 Закреп</div>{% endif %}
+                    {% if item.for_threads %}<div class="threads-badge-card">🧵 Нити</div>{% endif %}
                     {% if admin_mode %}
                         {% if item.pinned %}
                         <a href="{{ url_for('unpin_item', item_id=item.id) }}" class="pin-btn" onclick="event.preventDefault(); if(confirm('Открепить?')) location.href=this.href">📌</a>
@@ -171,8 +173,6 @@
             <div class="empty-state"><div class="icon">📦</div><div>У пользователя пока нет публикаций</div></div>
         {% endif %}
     </div>
-
-    <!-- МОДАЛКА УДАЛЕНИЯ АВАТАРКИ -->
     <div class="modal-overlay" id="modal-avatar">
         <div class="modal">
             <h3>Удалить аватарку?</h3>
@@ -185,8 +185,6 @@
             </form>
         </div>
     </div>
-
-    <!-- МОДАЛКА УДАЛЕНИЯ БАННЕРА -->
     <div class="modal-overlay" id="modal-banner">
         <div class="modal">
             <h3>Удалить баннер?</h3>
@@ -199,7 +197,6 @@
             </form>
         </div>
     </div>
-
     <script>
         function toggleReportForm() { const form = document.getElementById('reportForm'); if (form) form.style.display = form.style.display === 'none' ? 'block' : 'none'; }
         function openModal(type) { document.getElementById('modal-' + type).classList.add('open'); }

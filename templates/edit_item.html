@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Редактировать — HIGHRISE CATALOG</title>
+    <title>Редактировать — Highrise Finder</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         :root { --accent-color: {{ user_theme_color }}; }
@@ -43,7 +43,7 @@
 <body>
     <div class="nav-bar">
         <div class="nav-content">
-            <a href="{{ url_for('home') }}" class="nav-logo">HIGHRISE CATALOG</a>
+            <a href="{{ url_for('home') }}" class="nav-logo">HIGHRISE FINDER</a>
             <a href="{{ url_for('view_item', item_id=item.id) }}" class="btn btn-secondary">Назад</a>
         </div>
     </div>
@@ -76,12 +76,22 @@
                     <div class="chip" data-value="Губы">Губы</div>
                     <div class="chip" data-value="Топ">Топ</div>
                     <div class="chip" data-value="Мероприятия">🎉 Мероприятия</div>
+                    <div class="chip" data-value="Другое">Другое</div>
                 </div>
                 <input type="hidden" name="category" id="categoryInput" value="{{ item.category }}" required>
             </div>
             <div class="form-group">
-                <label>Цена</label>
+                <label>Цена (в голде)</label>
                 <input type="text" name="price" value="{{ item.price }}">
+            </div>
+            <div class="form-group">
+                <label>Способ обмена</label>
+                <div class="chip-grid">
+                    <label class="chip {% if item.for_threads %}selected{% endif %}" id="threadsChip" style="cursor:pointer;">
+                        <input type="checkbox" name="for_threads" value="1" style="display:none;" {% if item.for_threads %}checked{% endif %}>
+                        🧵 Обменивается на нити
+                    </label>
+                </div>
             </div>
             <div class="form-group">
                 <label>Цвет * (нажми на кружок)</label>
@@ -141,6 +151,13 @@
                 dot.classList.add('selected');
                 colorInput.value = dot.dataset.color;
             });
+        });
+        const threadsChip = document.getElementById('threadsChip');
+        const threadsInput = threadsChip.querySelector('input');
+        threadsChip.addEventListener('click', (e) => {
+            e.preventDefault();
+            threadsInput.checked = !threadsInput.checked;
+            threadsChip.classList.toggle('selected', threadsInput.checked);
         });
         const savedColor = localStorage.getItem('siteColor');
         if (savedColor) document.documentElement.style.setProperty('--accent-color', savedColor);

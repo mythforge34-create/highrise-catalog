@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Админ-панель — HIGHRISE CATALOG</title>
+    <title>Админ-панель — Highrise Finder</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         :root { --accent-color: {{ user_theme_color }}; }
@@ -43,7 +43,7 @@
 <body>
     <div class="nav-bar">
         <div class="nav-content">
-            <a href="{{ url_for('home') }}" class="nav-logo">HIGHRISE CATALOG</a>
+            <a href="{{ url_for('home') }}" class="nav-logo">HIGHRISE FINDER</a>
             <div style="display:flex; gap:12px;">
                 <a href="{{ url_for('home') }}" class="btn btn-secondary">На главную</a>
                 <a href="{{ url_for('profile') }}" class="btn btn-secondary">👤 Профиль</a>
@@ -82,8 +82,6 @@
             <div class="empty">Жалоб пока нет 🎉</div>
         {% endif %}
     </div>
-
-    <!-- МОДАЛКА УДАЛЕНИЯ ПРЕДМЕТА -->
     <div class="modal-overlay" id="modal-item">
         <div class="modal">
             <h3>Удалить предмет?</h3>
@@ -96,8 +94,6 @@
             </form>
         </div>
     </div>
-
-    <!-- МОДАЛКА УДАЛЕНИЯ ПОЛЬЗОВАТЕЛЯ -->
     <div class="modal-overlay" id="modal-user">
         <div class="modal">
             <h3>Удалить пользователя?</h3>
@@ -110,7 +106,6 @@
             </form>
         </div>
     </div>
-
     <script>
         function openModal(type, id) {
             const modal = document.getElementById('modal-' + type);

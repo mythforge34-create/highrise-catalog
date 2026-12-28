@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HIGHRISE CATALOG</title>
+    <title>Highrise Finder</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         :root { --accent-color: {{ user_theme_color }}; --accent-hover: #9333ea; }
@@ -52,6 +52,7 @@
         .item-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(168, 85, 247, 0.2); }
         .item-card.pinned { border: 2px solid #f59e0b; }
         .pin-badge { position: absolute; top: 8px; left: 8px; background: #f59e0b; color: #000; padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; z-index: 5; }
+        .threads-badge { position: absolute; top: 8px; right: 8px; background: #10b981; color: #fff; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; z-index: 5; }
         .item-image { width: 100%; aspect-ratio: 1; background-color: #2a2a2a; background-size: cover; background-position: center; }
         .item-info { padding: 12px 16px; }
         .item-title { font-size: 15px; font-weight: 600; color: #ffffff; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -63,6 +64,7 @@
         .empty-state { grid-column: 1/-1; text-align: center; padding: 80px 20px; color: #888; }
         .empty-state .icon { font-size: 64px; margin-bottom: 16px; }
         .empty-state .title { font-size: 20px; color: #fff; margin-bottom: 8px; }
+        .footer-disclaimer { text-align: center; padding: 24px; color: #666; font-size: 12px; border-top: 1px solid #2a2a2a; margin-top: 40px; }
         @media (max-width: 768px) {
             .header-content { flex-wrap: wrap; }
             .search-bar { order: 3; max-width: 100%; width: 100%; }
@@ -75,22 +77,16 @@
         }
         .snowflakes { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: hidden; }
         .snowflake { position: absolute; top: -10px; color: #fff; font-size: 1em; opacity: 0.8; animation: fall linear infinite; text-shadow: 0 0 5px rgba(255,255,255,0.5); }
-        @keyframes fall {
-            0% { transform: translateY(-10vh) translateX(0) rotate(0deg); opacity: 1; }
-            100% { transform: translateY(110vh) translateX(100px) rotate(360deg); opacity: 0.3; }
-        }
+        @keyframes fall { 0% { transform: translateY(-10vh) translateX(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(110vh) translateX(100px) rotate(360deg); opacity: 0.3; } }
         .click-snow { position: fixed; pointer-events: none; font-size: 20px; z-index: 9999; animation: clickSnow 1s ease-out forwards; }
-        @keyframes clickSnow {
-            0% { transform: translate(0, 0) scale(1); opacity: 1; }
-            100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
-        }
+        @keyframes clickSnow { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; } }
     </style>
 </head>
 <body>
     <div class="snowflakes" id="snowflakes"></div>
     <header>
         <div class="header-content">
-            <a href="{{ url_for('home') }}" class="logo">HIGHRISE CATALOG</a>
+            <a href="{{ url_for('home') }}" class="logo">HIGHRISE FINDER</a>
             <form method="GET" action="{{ url_for('home') }}" class="search-bar">
                 <input type="text" name="search" value="{{ search_query }}" placeholder="Поиск предметов...">
             </form>
@@ -150,6 +146,7 @@
                     <label class="filter-item"><input type="checkbox" name="category" value="Губы" {% if 'Губы' in selected_categories %}checked{% endif %}> Губы</label>
                     <label class="filter-item"><input type="checkbox" name="category" value="Топ" {% if 'Топ' in selected_categories %}checked{% endif %}> Топ</label>
                     <label class="filter-item"><input type="checkbox" name="category" value="Мероприятия" {% if 'Мероприятия' in selected_categories %}checked{% endif %}> 🎉 Мероприятия</label>
+                    <label class="filter-item"><input type="checkbox" name="category" value="Другое" {% if 'Другое' in selected_categories %}checked{% endif %}> Другое</label>
                 </div>
                 <div class="filter-section">
                     <div class="filter-title">Цвет предмета</div>
@@ -165,6 +162,13 @@
                         <label class="color-dot" style="background:#888888" title="Серый"><input type="radio" name="color" value="Серый" {% if selected_color == 'Серый' %}checked{% endif %} style="display:none"></label>
                         <label class="color-dot" style="background:#222222" title="Чёрный"><input type="radio" name="color" value="Чёрный" {% if selected_color == 'Чёрный' %}checked{% endif %} style="display:none"></label>
                     </div>
+                </div>
+                <div class="filter-section">
+                    <div class="filter-title">Способ обмена</div>
+                    <label class="filter-item">
+                        <input type="checkbox" name="for_threads" value="1" {% if selected_for_threads %}checked{% endif %}>
+                        🧵 Только за нити
+                    </label>
                 </div>
                 <div class="filter-section">
                     <div class="filter-title">Сортировка</div>
@@ -186,6 +190,7 @@
                     {% for item in items %}
                     <a href="{{ url_for('view_item', item_id=item.id) }}" class="item-card {% if item.pinned %}pinned{% endif %}">
                         {% if item.pinned %}<div class="pin-badge">📌 Закреп</div>{% endif %}
+                        {% if item.for_threads %}<div class="threads-badge">🧵 Нити</div>{% endif %}
                         <div class="item-image" style="background-image:url('{{ item.image }}')"></div>
                         <div class="item-info">
                             <div class="item-title">{{ item.title }}</div>
@@ -212,6 +217,9 @@
                 {% endif %}
             </div>
         </main>
+    </div>
+    <div class="footer-disclaimer">
+        ⚠️ Неофициальный фан-проект. Не связан с Pocket Worlds / Highrise. Все сделки — внутри игры за голду.
     </div>
     <script>
         const customizeBtn = document.getElementById('customizeBtn');
@@ -286,11 +294,10 @@
                     snow.style.setProperty('--ty', Math.sin(angle) * distance + 'px');
                     snow.style.color = '#fff';
                     document.body.appendChild(snow);
-                    setTimeout(() => snow.remove(), 1000); 
+                    setTimeout(() => snow.remove(), 1000);
                 }
             });
         });
     </script>
 </body>
-</html>   
- 
+</html>
