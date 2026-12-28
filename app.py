@@ -117,7 +117,7 @@ def home():
             if search:
                 query += ' AND (items.title LIKE ? OR items.description LIKE ? OR items.hashtags LIKE ?)'
                 params.extend([f'%{search}%', f'%{search}%', f'%{search}%'])
-            query += ' ORDER BY items.pinned DESC, items.created_at DESC'
+            query += ' ORDER BY items.created_at DESC'
             items = db.execute(query, params).fetchall()
     else:
         query = '''
@@ -138,9 +138,9 @@ def home():
             query += ' AND (items.title LIKE ? OR items.description LIKE ? OR items.hashtags LIKE ?)'
             params.extend([f'%{search}%', f'%{search}%', f'%{search}%'])
         if sort == 'popular' or sort == 'likes':
-            query += ' ORDER BY items.pinned DESC, items.likes DESC'
+            query += ' ORDER BY items.likes DESC'
         else:
-            query += ' ORDER BY items.pinned DESC, items.created_at DESC'
+            query += ' ORDER BY items.created_at DESC'
         items = db.execute(query, params).fetchall()
 
     db.close()
@@ -474,10 +474,15 @@ def toggle_favorite(item_id):
 @app.route('/pin_item/<int:item_id>')
 def pin_item(item_id):
     user = get_current_user()
-    if not user or not is_admin(user):
-        flash('Доступ запрещён.', 'error')
+    if not user:
+        flash('Сначала войди.', 'error')
         return redirect(url_for('home'))
     db = get_db()
+    item = db.execute('SELECT * FROM items WHERE id = ?', (item_id,)).fetchone()
+    if not item or item['user_id'] != user['id']:
+        flash('Закрепить можно только свой предмет.', 'error')
+        db.close()
+        return redirect(url_for('home'))
     db.execute('UPDATE items SET pinned = 1 WHERE id = ?', (item_id,))
     db.commit(); db.close()
     flash('Предмет закреплён 📌', 'success')
@@ -486,10 +491,15 @@ def pin_item(item_id):
 @app.route('/unpin_item/<int:item_id>')
 def unpin_item(item_id):
     user = get_current_user()
-    if not user or not is_admin(user):
-        flash('Доступ запрещён.', 'error')
+    if not user:
+        flash('Сначала войди.', 'error')
         return redirect(url_for('home'))
     db = get_db()
+    item = db.execute('SELECT * FROM items WHERE id = ?', (item_id,)).fetchone()
+    if not item or item['user_id'] != user['id']:
+        flash('Открепить можно только свой предмет.', 'error')
+        db.close()
+        return redirect(url_for('home'))
     db.execute('UPDATE items SET pinned = 0 WHERE id = ?', (item_id,))
     db.commit(); db.close()
     flash('Предмет откреплён.', 'success')

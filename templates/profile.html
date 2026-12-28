@@ -124,12 +124,10 @@
                                 <div class="item-stats"><span>👁️ {{ item.views }}</span><span>❤️ {{ item.likes }}</span></div>
                             </div>
                         </a>
-                        {% if admin_mode %}
-                            {% if item.pinned %}
-                            <a href="{{ url_for('unpin_item', item_id=item.id) }}" class="pin-btn" title="Открепить">📌</a>
-                            {% else %}
-                            <a href="{{ url_for('pin_item', item_id=item.id) }}" class="pin-btn" title="Закрепить">📍</a>
-                            {% endif %}
+                        {% if item.pinned %}
+                        <a href="{{ url_for('unpin_item', item_id=item.id) }}" class="pin-btn" title="Открепить">📌</a>
+                        {% else %}
+                        <a href="{{ url_for('pin_item', item_id=item.id) }}" class="pin-btn" title="Закрепить">📍</a>
                         {% endif %}
                         <a href="{{ url_for('edit_item', item_id=item.id) }}" class="edit-btn" title="Редактировать">✏️</a>
                         <a href="{{ url_for('delete_item', item_id=item.id) }}" class="delete-btn" onclick="return confirm('Удалить?')">🗑️</a>
